@@ -73,7 +73,7 @@
   /* ---------- captions over the video ---------- */
   #caps { text-align: center; }
   .cap { position: absolute; left: 0; right: 0; top: 0; color: #fff; font: 800 var(--cs)/1.05 Figtree, sans-serif; letter-spacing: -.02em; }
-  .cap span { display: inline-block; padding: .14em .5em .18em; border-radius: 999px; background: rgba(9, 24, 31, .9); }
+  .cap span { display: inline-block; padding: .14em .5em .18em; border-radius: 999px; background: #09181f; }
   .cap em { font-style: normal; color: #5fd0c6; }
 
   .blurb { text-align: center; color: #eaf6f4; }
@@ -152,6 +152,8 @@ const T_OUT = 25.0;
 const T_FIN = 25.5;
 const TOTAL = 30;
 window.TOTAL = TOTAL;
+/* sound (the app's own cues, no music): the final-countdown ticks while the ten timers are on screen, then the 8-bit finish */
+window.SFX = { ticks: [4, 3, 2, 1].map(s => T_ZERO - s), end: T_ZERO, track: 'arcade' };
 
 /* ---------- vibes; look-alikes get a different color setting so each one reads on its own ---------- */
 const VIBES = {
@@ -301,7 +303,7 @@ window.ready = (async () => {
   startR = r(basic.doc.getElementById('btnStart'));
   floatR = r(basic.doc.getElementById('btnFloat'));
   flipW = flipWords.map(w => w.getBoundingClientRect().width);
-  // for "Plus other facilitation tools": move in on the Float window so its ⋯ menu is readable
+  // from the protocols on: move in on the Float window so the card and the ⋯ menu are readable
   { const f = H.wedge.pipFrame, fs = FS * (HERO[HERO.length - 1][1].scale || 1), c = corner(f.offsetWidth, f.offsetHeight, fs);
     toolsCam = { s: V ? 1.05 : 1.35, fx: c.x + f.offsetWidth * fs * 0.5, fy: c.y + f.offsetHeight * fs * 0.4, px: V ? 540 : 1180, py: V ? 1050 : 580 }; }
   await setTime(0);
@@ -328,7 +330,7 @@ async function advance(t) {
 function camAt(t) {
   const C = L.cams;
   let a = C.open, b = C.open, m = 0;
-  if (t >= T_TOOLS && toolsCam) { a = C.back; b = toolsCam; m = inOut(prog(t, T_TOOLS, 0.9)); }
+  if (t >= T_CARD && toolsCam) { a = C.back; b = toolsCam; m = inOut(prog(t, T_CARD, 0.9)); }
   else if (t >= T_BACK) { a = C.desk; b = C.back; m = inOut(prog(t, T_BACK, 1.0)); }
   else if (t >= T_FLOAT) { a = C.open; b = C.desk; m = inOut(prog(t, T_FLOAT, 1.0)); }
   const s = lerp(a.s, b.s, m), fx = lerp(a.fx, b.fx, m), fy = lerp(a.fy, b.fy, m), px = lerp(a.px, b.px, m), py = lerp(a.py, b.py, m);
