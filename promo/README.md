@@ -3,9 +3,9 @@
 A 30-second promo with no sound (music is added afterwards in Canva). Storyboard:
 
 1. **0–5.3 s:** HoverTime in a browser tab. The cursor clicks Start, then Float, and the timer pops out into its own window. It clicks the "Workshop slides" tab, then Present, and a turn-and-talk slide fills the screen. The timer stays on top, counting down.
-2. **6–19 s:** the screen steps back a little so captions fit above it. The slide never changes, and the timer stays in its corner while it shows off. "10 vibes": it changes vibe every second. "14 music tracks": the song changes, with its button highlighted. "Pair up prompts": a real Pair up prompt appears. "13 ready-made protocols": a Card with Most Important Point.
-3. **19–25.5 s:** all ten vibes in a grid, counting down their last seconds, under the blurb "A free timer that floats over your slides / agenda / screen." (the last word flips) and "The no-friction facilitation timer that keeps you and your participants on track." All ten reach 0:00 together at 23.5 s, each with its own finish.
-4. **26–30 s:** the closing slide: logo, tagline, web address, and "Free · No sign-up · No ads".
+2. **6–18.5 s:** the screen steps back a little so captions fit above it. The slide never changes, and the timer stays in its corner while it shows off. "10 vibes · 14 music tracks": it changes vibe every second, then the song changes twice with its button highlighted. "13 ready-made protocols": a Card with Most Important Point. "Plus other facilitation tools": the camera moves in a little, and the cursor clicks ⋯ to show Pair up, Break, Rotation, Full screen and Hide timer.
+3. **18.5–25 s:** all ten vibes in a grid, counting down their last seconds, under the blurb "A free timer that floats over your slides / agenda / screen." (the last word flips) and "The no-friction facilitation timer that keeps you and your participants on track." All ten reach 0:00 together at 23 s, each with its own finish.
+4. **25.5–30 s:** the closing slide: logo, tagline, web address, and "Free · No sign-up · No ads".
 
 The video runs **the real app**. `engine.js` loads copies of `../index.html` into the page and gives each copy:
 
@@ -42,11 +42,11 @@ node promo/render.js 169 check 30 1.2 2.8 5 12.5 19 24.3 29
 
 Near the top of the script in `promo.html`:
 
-- **Timing:** `T_START`, `T_FLOAT`, `T_TAB`, `T_PRESENT`, `T_BACK`, `SWAPS`, `T_MUSIC`/`TRACKS`, `T_PAIR`, `T_CARD`, `T_GRID`, `FLIPS`, `T_ZERO`, `T_OUT`, `T_FIN`. All are multiples of 0.5 s (beats at 120 BPM).
+- **Timing:** `T_START`, `T_FLOAT`, `T_TAB`, `T_PRESENT`, `T_BACK`, `SWAPS`, `T_MUSIC`/`TRACKS`, `T_CARD`, `T_TOOLS`/`T_MORE`, `T_GRID`, `FLIPS`, `T_ZERO`, `T_OUT`, `T_FIN`. All are multiples of 0.5 s (beats at 120 BPM).
 - **The grid's countdown:** grid copies are 1-minute timers (`GRID_LEN`) whose clocks run ahead, so they all hit 0:00 at `T_ZERO`.
 - **Vibes and colors:** `VIBES`. Look-alikes get different color settings so each reads on its own: Sand uses Rose, 8-bit uses Warm, Sci-Fi uses Amber. `HERO` sets the vibes shown in the corner, in order (the last one opens a Card). `CAPS` holds the captions. `GRID` sets the order of the ten.
 - **The slide and the editor:** the `SLIDE` HTML (designed at 1920×1080) and the editor markup. Keep the bottom-right corner clear for the timer.
-- **Layout per format:** `L`. `cams` holds the camera positions (opening, desktop, stepped back for captions); `caps`, `grid`, `blurb` and `outro` hold the text and grid sizes. `FS` is the Float window's size on the desktop.
+- **Layout per format:** `L`. `cams` holds the camera positions (opening, desktop, stepped back for captions; the move-in for the ⋯ menu is `toolsCam`); `caps`, `grid`, `blurb` and `outro` hold the text and grid sizes. `FS` is the Float window's size on the desktop.
 - **Blurb, tagline, small print:** the `blurb` and `outro` blocks in the HTML.
 
 ## What's claimed, and why it's safe

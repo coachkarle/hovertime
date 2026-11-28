@@ -73,6 +73,7 @@
   /* ---------- captions over the video ---------- */
   #caps { text-align: center; }
   .cap { position: absolute; left: 0; right: 0; top: 0; color: #fff; font: 800 var(--cs)/1.05 Figtree, sans-serif; letter-spacing: -.02em; }
+  .cap span { display: inline-block; padding: .14em .5em .18em; border-radius: 999px; background: rgba(9, 24, 31, .9); }
   .cap em { font-style: normal; color: #5fd0c6; }
 
   .blurb { text-align: center; color: #eaf6f4; }
@@ -140,15 +141,15 @@ const T_FLOAT = 2.0;                 // clicks Float; the window settles in the 
 const T_TAB = 3.0;                   // clicks the slides tab
 const T_PRESENT = 4.5;               // clicks Present; the slide fills the screen by 5.3
 const T_BACK = 6.0;                  // the screen steps back a little to make room for captions (until 7.0)
-const SWAPS = [7.0, 8.0, 9.0, 10.0]; // vibe changes while "10 vibes" shows
-const T_MUSIC = 10.5, TRACKS = [[11.0, 'neonrun'], [12.0, 'horizon']];   // "14 music tracks": the songs change
-const T_PAIR = 13.0, T_PAIR_KEY = 13.5;                                   // "Pair up prompts": G shows one
-const T_CARD = 15.5;                                                      // "13 ready-made protocols": a Card in Float
-const T_GRID = 19.0;                 // all ten, counting down their last seconds
-const T_BLURB = 19.5, FLIPS = [21.0, 22.5];   // slides → agenda → screen
-const T_ZERO = 23.5;                 // all ten reach 0:00 together
-const T_OUT = 25.5;
-const T_FIN = 26.0;
+const SWAPS = [7.0, 8.0, 9.0, 10.0]; // vibe changes while "10 vibes · 14 music tracks" shows
+const T_MUSIC = 10.5, TRACKS = [[11.0, 'neonrun'], [11.5, 'horizon']];   // then the song changes, its button highlighted
+const T_CARD = 12.5;                                                      // "13 ready-made protocols": a Card in Float
+const T_TOOLS = 15.5, T_MORE = 16.5;                                      // "Plus other facilitation tools": click ⋯
+const T_GRID = 18.5;                 // all ten, counting down their last seconds
+const T_BLURB = 19.0, FLIPS = [20.5, 22.0];   // slides → agenda → screen
+const T_ZERO = 23.0;                 // all ten reach 0:00 together
+const T_OUT = 25.0;
+const T_FIN = 25.5;
 const TOTAL = 30;
 window.TOTAL = TOTAL;
 
@@ -169,10 +170,9 @@ const VIBES = {
 const HERO = [['basic'], ['sunrise'], ['rain'], ['gameshow'], ['synth'], ['wedge', { card: 'Most Important Point', scale: V ? 0.74 : 0.85 }]];
 const HERO_AT = [T_FLOAT, ...SWAPS, T_CARD];
 const CAPS = [
-  [T_BACK + 0.5, '<em>10</em> vibes'],
-  [T_MUSIC, '<em>14</em> music tracks'],
-  [T_PAIR, 'Pair up prompts'],
+  [T_BACK + 0.5, '<em>10</em> vibes · <em>14</em> music tracks'],
   [T_CARD, '<em>13</em> ready-made protocols'],
+  [T_TOOLS, 'Plus other facilitation tools'],
 ];
 const GRID = ['basic', 'sunrise', 'synth', 'wedge', 'rain', 'gameshow', 'sand', 'grow', 'scifi', '8bit'];
 const GRID_LEN = 60;                 // grid timers are 1-minute timers, shown in their last seconds
@@ -189,7 +189,7 @@ const L = V ? {
   zoom: 1.78,
   cams: { open: { s: 0.9, fx: 960, fy: 600, px: 540, py: 880 }, desk: { s: 0.5625, fx: 960, fy: 540, px: 540, py: 980 },
           back: { s: 0.5625, fx: 960, fy: 540, px: 540, py: 980 } },
-  caps: { y: 500, size: 80 },
+  caps: { y: 500, size: 66 },
   grid: { rows: [4, 3, 3], s: 0.62, gap: 18, y: 690 },
   blurb: { y: 300, w: 1000, size: 62, w2: 900 },
   outro: { y: 640, ns: 140, ts: 46, ss: 40, ps: 24, g2: 34, g3: 64, g4: 34, w: 1000 },
@@ -197,7 +197,7 @@ const L = V ? {
   zoom: 1.78,
   cams: { open: { s: 1, fx: 960, fy: 540, px: 960, py: 540 }, desk: { s: 1, fx: 960, fy: 540, px: 960, py: 540 },
           back: { s: 0.8, fx: 960, fy: 540, px: 960, py: 616 } },
-  caps: { y: 44, size: 84 },
+  caps: { y: 34, size: 80 },
   grid: { rows: [5, 5], s: 0.84, gap: 24, y: 350 },
   blurb: { y: 96, w: 1700, size: 66, w2: 1300 },
   outro: { y: 330, ns: 150, ts: 50, ss: 40, ps: 24, g2: 34, g3: 70, g4: 36, w: 1600 },
@@ -248,7 +248,7 @@ const slots = {};
 const caps = $('caps');
 caps.style.left = '0px'; caps.style.width = SW + 'px'; caps.style.top = L.caps.y + 'px';
 caps.style.setProperty('--cs', L.caps.size + 'px');
-const capEls = CAPS.map(([, h]) => el('div', 'cap', caps, h));
+const capEls = CAPS.map(([, h]) => el('div', 'cap', caps, `<span>${h}</span>`));
 const blurb = $('blurb'), outro = $('outro');
 blurb.style.width = L.blurb.w + 'px'; blurb.style.left = (SW - L.blurb.w) / 2 + 'px'; blurb.style.top = L.blurb.y + 'px';
 blurb.style.setProperty('--bs', L.blurb.size + 'px'); blurb.style.setProperty('--bw2', L.blurb.w2 + 'px');
@@ -258,7 +258,7 @@ for (const k of ['ns', 'ts', 'ss', 'ps', 'g2', 'g3', 'g4']) outro.style.setPrope
 const [o1, o2, o3, o4] = ['.o1', '.o2', '.o3', '.o4'].map(s => outro.querySelector(s));
 const world = $('world'), cursor = $('cursor'), ring = $('ring'), hl = $('hl');
 const editor = $('editor');
-let flipW = [];
+let flipW = [], moreAt = null, toolsCam = null;
 
 /* ---------- app instances ---------- */
 const H = {}, G = {};
@@ -301,6 +301,9 @@ window.ready = (async () => {
   startR = r(basic.doc.getElementById('btnStart'));
   floatR = r(basic.doc.getElementById('btnFloat'));
   flipW = flipWords.map(w => w.getBoundingClientRect().width);
+  // for "Plus other facilitation tools": move in on the Float window so its ⋯ menu is readable
+  { const f = H.wedge.pipFrame, fs = FS * (HERO[HERO.length - 1][1].scale || 1), c = corner(f.offsetWidth, f.offsetHeight, fs);
+    toolsCam = { s: V ? 1.05 : 1.35, fx: c.x + f.offsetWidth * fs * 0.5, fy: c.y + f.offsetHeight * fs * 0.4, px: V ? 540 : 1180, py: V ? 1050 : 580 }; }
   await setTime(0);
   return true;
 })();
@@ -310,7 +313,7 @@ const EVENTS = [
   [T_START, () => { basic.doc.getElementById('btnStart').click(); for (const [k] of HERO) if (k !== 'basic') App.key(H[k], ' '); }],
   [T_FLOAT, async () => { await App.float(basic); floated = true; }],
   ...TRACKS.map(([at, id]) => [at, () => H.synth.ui.setTrack(id)]),
-  [T_PAIR_KEY, () => App.key(H.synth, 'g')],
+  [T_MORE, () => H.wedge.pipWin.document.getElementById('btnMore').click()],
 ];
 async function advance(t) {
   const runAll = m => { for (const I of all()) App.run(I, m + I.off); };
@@ -325,7 +328,8 @@ async function advance(t) {
 function camAt(t) {
   const C = L.cams;
   let a = C.open, b = C.open, m = 0;
-  if (t >= T_BACK) { a = C.desk; b = C.back; m = inOut(prog(t, T_BACK, 1.0)); }
+  if (t >= T_TOOLS && toolsCam) { a = C.back; b = toolsCam; m = inOut(prog(t, T_TOOLS, 0.9)); }
+  else if (t >= T_BACK) { a = C.desk; b = C.back; m = inOut(prog(t, T_BACK, 1.0)); }
   else if (t >= T_FLOAT) { a = C.open; b = C.desk; m = inOut(prog(t, T_FLOAT, 1.0)); }
   const s = lerp(a.s, b.s, m), fx = lerp(a.fx, b.fx, m), fy = lerp(a.fy, b.fy, m), px = lerp(a.px, b.px, m), py = lerp(a.py, b.py, m);
   return { s, x: px - fx * s, y: py - fy * s };
@@ -354,30 +358,6 @@ async function setTime(t) {
   slideWrap.style.boxShadow = pr < 1 ? '0 6px 24px rgba(0,0,0,.18)' : 'none';
   pctl.style.opacity = prog(t, T_PRESENT + 1.0, 0.4) * (1 - prog(t, T_PRESENT + 2.0, 0.6));
 
-  /* --- cursor: Start, Float, the slides tab, Present --- */
-  const inB = R => ({ x: BODY.x + R.left + R.width * 0.55, y: BODY.y + R.top + R.height * 0.6 });
-  const pS = inB(startR), pF = inB(floatR);
-  const pT = { x: BR.x + 560, y: BR.y + 32 };
-  const pP = { x: BR.x + BR.w - 30 - 85, y: BODY.y + 37 };
-  const pIn = { x: 1500, y: 1000 };
-  const path = [[0.2, pIn], [0.9, pS], [1.25, pS], [1.85, pF], [2.25, pF], [2.85, pT], [3.3, pT], [4.3, pP], [4.75, pP], [5.3, { x: pP.x + 160, y: pP.y + 420 }]];
-  let cp = path[0][1];
-  for (let i = 0; i < path.length - 1; i++) {
-    const [ta, A] = path[i], [tb, B] = path[i + 1];
-    if (t >= ta) { const e = inOut(prog(t, ta, tb - ta)); cp = { x: lerp(A.x, B.x, e), y: lerp(A.y, B.y, e) }; }
-  }
-  const clicks = [T_START, T_FLOAT, T_TAB, T_PRESENT];
-  let press = 1, ringT = -1, ringP = null;
-  clicks.forEach((c, i) => {
-    const p = prog(t, c - 0.08, 0.16); if (p > 0 && p < 1) press = 1 - 0.18 * Math.sin(Math.PI * p);
-    if (t >= c && t < c + 0.45) { ringT = prog(t, c, 0.45); ringP = [pS, pF, pT, pP][i]; }
-  });
-  show(cursor, t < 5.4);
-  set(cursor, cp.x - 6, cp.y - 4, press * (V ? 1.7 : 1.15));
-  cursor.style.opacity = prog(t, 0.2, 0.2) * (1 - prog(t, 4.9, 0.4));
-  show(ring, ringT >= 0);
-  if (ringT >= 0) { set(ring, ringP.x, ringP.y, (0.4 + ringT * 1.1) * (V ? 1.5 : 1)); ring.style.opacity = 1 - ringT; }
-
   /* --- the timer in the corner: it stays put; the vibe and features change --- */
   const bob = Math.sin(t * Math.PI) * 4;               // a slow hover, one bob per bar
   let hlOn = false;
@@ -402,13 +382,17 @@ async function setTime(t) {
       x += fwid * (FS - s); y += fhei * (FS - s);     // grow from the corner
     }
     if (t >= nx) op *= 1 - prog(t, nx, 0.25);
+    if (k === 'wedge') {
+      const R = I.pipWin.document.getElementById('btnMore').getBoundingClientRect();
+      moreAt = { x: x + (R.left + R.width * 0.55) * s, y: y + (R.top + R.height * 0.6) * s };
+    }
     set(e, x, y, s); e.style.opacity = op; e.style.zIndex = i;
     // highlight the song button while the songs change
-    if (k === 'synth' && t >= T_MUSIC && t < T_PAIR) {
+    if (k === 'synth' && t >= T_MUSIC && t < T_CARD) {
       const b = I.pipWin.document.querySelector('.mini-music .btn');
       if (b) {
         const R = b.getBoundingClientRect(), pad = 6;
-        const hp = outBack(prog(t, T_MUSIC, 0.4), 2) * (1 - prog(t, T_PAIR - 0.3, 0.3));
+        const hp = outBack(prog(t, T_MUSIC, 0.4), 2) * (1 - prog(t, T_CARD - 0.3, 0.3));
         hlOn = hp > 0.01;
         const hw = (R.width + pad * 2) * s, hh = (R.height + pad * 2) * s, hs = lerp(1.25, 1, clamp(hp));
         hl.style.width = hw + 'px'; hl.style.height = hh + 'px';
@@ -418,6 +402,40 @@ async function setTime(t) {
     }
   });
   show(hl, hlOn);
+
+  /* --- cursor: Start, Float, the slides tab, Present --- */
+  const inB = R => ({ x: BODY.x + R.left + R.width * 0.55, y: BODY.y + R.top + R.height * 0.6 });
+  const pS = inB(startR), pF = inB(floatR);
+  const pT = { x: BR.x + 560, y: BR.y + 32 };
+  const pP = { x: BR.x + BR.w - 30 - 85, y: BODY.y + 37 };
+  const pIn = { x: 1500, y: 1000 };
+  const path = [[0.2, pIn], [0.9, pS], [1.25, pS], [1.85, pF], [2.25, pF], [2.85, pT], [3.3, pT], [4.3, pP], [4.75, pP], [5.3, { x: pP.x + 160, y: pP.y + 420 }]];
+  let cp = path[0][1];
+  for (let i = 0; i < path.length - 1; i++) {
+    const [ta, A] = path[i], [tb, B] = path[i + 1];
+    if (t >= ta) { const e = inOut(prog(t, ta, tb - ta)); cp = { x: lerp(A.x, B.x, e), y: lerp(A.y, B.y, e) }; }
+  }
+  const clicks = [T_START, T_FLOAT, T_TAB, T_PRESENT];
+  let press = 1, ringT = -1, ringP = null;
+  clicks.forEach((c, i) => {
+    const p = prog(t, c - 0.08, 0.16); if (p > 0 && p < 1) press = 1 - 0.18 * Math.sin(Math.PI * p);
+    if (t >= c && t < c + 0.45) { ringT = prog(t, c, 0.45); ringP = [pS, pF, pT, pP][i]; }
+  });
+  let cOp = prog(t, 0.2, 0.2) * (1 - prog(t, 4.9, 0.4));
+  if (t >= T_TOOLS && moreAt) {                        // back in, to click ⋯ in the Float window
+    const pIn2 = { x: moreAt.x - 260, y: moreAt.y + 300 };
+    const e2 = inOut(prog(t, T_TOOLS + 0.2, 0.7));
+    cp = { x: lerp(pIn2.x, moreAt.x, e2), y: lerp(pIn2.y, moreAt.y, e2) };
+    const p2 = prog(t, T_MORE - 0.08, 0.16); if (p2 > 0 && p2 < 1) press = 1 - 0.18 * Math.sin(Math.PI * p2);
+    if (t >= T_MORE && t < T_MORE + 0.45) { ringT = prog(t, T_MORE, 0.45); ringP = moreAt; }
+    cOp = prog(t, T_TOOLS + 0.2, 0.2) * (1 - prog(t, T_GRID - 0.3, 0.3));
+  }
+  show(cursor, cOp > 0);
+  set(cursor, cp.x - 6, cp.y - 4, press * (V ? 1.7 : 1.15));
+  cursor.style.opacity = cOp;
+  show(ring, ringT >= 0);
+  if (ringT >= 0) { set(ring, ringP.x, ringP.y, (0.4 + ringT * 1.1) * (V ? 1.5 : 1)); ring.style.opacity = 1 - ringT; }
+
 
   /* --- captions --- */
   capEls.forEach((c, i) => {
