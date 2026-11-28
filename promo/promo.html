@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>HoverTime Promo</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Roboto+Slab:wght@500;700&display=block">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=block">
 <style>
   html, body { margin: 0; background: #0c1c24; overflow: hidden; }
   #stage { position: relative; overflow: hidden; font-family: Figtree, sans-serif;
@@ -12,8 +12,8 @@
   #hosts { position: absolute; left: -4000px; top: 0; width: 1600px; height: 1000px; }
 
   /* ---------- the desktop (1920×1080 "world"; the camera moves it) ---------- */
-  #world { width: 1920px; height: 1080px; overflow: hidden; background: linear-gradient(135deg, #2b4a5c, #16303d); }
-  #content { position: absolute; inset: 0; }
+  #world { width: 1920px; height: 1080px; overflow: hidden; background: linear-gradient(135deg, #2b4a5c, #16303d); border-radius: 18px;
+    box-shadow: 0 40px 90px rgba(0,0,0,.5), 0 0 0 2px rgba(255,255,255,.06); }
   .osbar { position: absolute; left: 0; right: 0; top: 0; height: 40px; z-index: 40; background: rgba(12, 16, 20, .78);
     display: flex; align-items: center; justify-content: flex-end; gap: 22px; padding: 0 26px; color: #e9eef1; font: 600 19px/1 Figtree, sans-serif; }
   .osbar svg { width: 22px; height: 22px; }
@@ -43,46 +43,43 @@
   .present { margin-left: auto; height: 48px; padding: 0 28px; border-radius: 24px; background: #2b6fd6; color: #fff; display: flex; align-items: center; gap: 12px; font: 700 21px/1 Figtree, sans-serif; }
   .present svg { width: 18px; height: 18px; }
   .thumbs { position: absolute; left: 0; top: 74px; bottom: 0; width: 250px; background: #f7f9fa; border-right: 1px solid #dde2e6; padding: 28px 0 0 34px; box-sizing: border-box; }
-  .thumb { width: 176px; height: 99px; border-radius: 8px; margin-bottom: 22px; background: #d9e3ec; position: relative; }
-  .thumb.sel { outline: 4px solid #2b6fd6; outline-offset: 3px; }
+  .thumb { width: 176px; height: 99px; border-radius: 8px; margin-bottom: 22px; background: #e3e8ed; position: relative; }
+  .thumb.sel { outline: 4px solid #2b6fd6; outline-offset: 3px; background: #fff6e6; }
   .thumb::before { content: attr(data-n); position: absolute; left: -26px; top: 4px; font: 600 16px/1 Figtree, sans-serif; color: #7b8790; }
 
-  /* the slide (designed at 1920×1080) */
-  .slide { width: 1920px; height: 1080px; overflow: hidden; background: linear-gradient(160deg, #123a63 0%, #0d2a4a 60%, #0a2240 100%); color: #fff; }
-  .slide h1 { position: absolute; left: 130px; top: 120px; margin: 0; font: 700 104px/1 'Roboto Slab', serif; letter-spacing: -.01em; }
-  .slide .sub { position: absolute; left: 134px; top: 262px; font: 500 40px/1.2 Figtree, sans-serif; color: #bcd6ef; }
-  .slide .steps { position: absolute; left: 130px; top: 400px; display: flex; flex-direction: column; gap: 46px; }
-  .slide .st { display: flex; align-items: center; gap: 34px; font: 600 48px/1 Figtree, sans-serif; }
-  .slide .st b { width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; }
-  .slide .st svg { width: 58px; height: 58px; }
-  .slide .st span small { display: block; margin-top: 10px; font: 500 30px/1 Figtree, sans-serif; color: #9fbfdd; }
-  .slide .art { position: absolute; left: 1000px; top: 190px; }
-  .pctl { position: absolute; left: 40px; bottom: 34px; height: 54px; border-radius: 27px; background: rgba(0,0,0,.45); display: flex; align-items: center; gap: 24px; padding: 0 24px;
+  /* the slide: a turn-and-talk activity (designed at 1920×1080) */
+  .slide { width: 1920px; height: 1080px; overflow: hidden; background: #fff8ec; color: #2a2118; }
+  .slide .band { position: absolute; left: 0; top: 0; bottom: 0; width: 30px; background: #f08a4b; }
+  .slide .pill { position: absolute; left: 150px; top: 150px; display: flex; align-items: center; gap: 18px; padding: 18px 30px; border-radius: 40px; background: #f08a4b; color: #fff;
+    font: 800 34px/1 Figtree, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+  .slide .pill svg { width: 40px; height: 40px; }
+  .slide h1 { position: absolute; left: 150px; top: 280px; width: 1160px; margin: 0; font: 800 88px/1.12 Figtree, sans-serif; letter-spacing: -.02em; }
+  .slide .dir { position: absolute; left: 150px; top: 640px; width: 1000px; font: 500 42px/1.35 Figtree, sans-serif; color: #6b5a48; }
+  .slide .dir b { color: #2a2118; }
+  .slide .art { position: absolute; left: 1330px; top: 140px; }
+  .pctl { position: absolute; left: 60px; bottom: 34px; height: 54px; border-radius: 27px; background: rgba(0,0,0,.55); display: flex; align-items: center; gap: 24px; padding: 0 24px;
     color: #fff; font: 600 21px/1 Figtree, sans-serif; z-index: 2; }
   .pctl svg { width: 20px; height: 20px; }
 
-  #dim { position: absolute; inset: 0; background: #07131a; z-index: 30; pointer-events: none; }
   #wfloats { position: absolute; inset: 0; z-index: 35; }
-
-  .fw { width: 380px; height: 330px; border-radius: 12px; overflow: hidden; background: #000;
+  .fw { border-radius: 12px; overflow: hidden; background: #000;
     box-shadow: 0 26px 60px rgba(0,0,0,.42), 0 6px 14px rgba(0,0,0,.25), 0 0 0 1px rgba(255,255,255,.12); }
   .fw iframe { border: 0; }
+  .hl { border: 4px solid #5fd0c6; border-radius: 14px; box-sizing: border-box; z-index: 36; box-shadow: 0 0 0 6px rgba(95,208,198,.25); }
 
   .cursor { width: 44px; height: 44px; pointer-events: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,.35)); z-index: 50; }
   .ring { width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%; border: 4px solid #5fd0c6; box-sizing: border-box; z-index: 49; }
 
-  /* ---------- text over the video ---------- */
-  #say { color: #fff; }
-  #say .l1, #say .l2 { font: 800 var(--ls)/1.05 Figtree, sans-serif; letter-spacing: -.02em; }
-  #say .l2 { color: #5fd0c6; }
-  #say .names { position: relative; margin-top: var(--ng); height: calc(var(--nn) * 2.6); }
-  #say .nm { position: absolute; left: 0; right: 0; top: 0; }
-  #say .nm b { display: block; font: 700 var(--nn)/1 Figtree, sans-serif; }
-  #say .nm span { display: block; margin-top: .55em; font: 500 calc(var(--nn) * .56)/1.2 Figtree, sans-serif; color: #b9d6d8; }
+  /* ---------- captions over the video ---------- */
+  #caps { text-align: center; }
+  .cap { position: absolute; left: 0; right: 0; top: 0; color: #fff; font: 800 var(--cs)/1.05 Figtree, sans-serif; letter-spacing: -.02em; }
+  .cap em { font-style: normal; color: #5fd0c6; }
 
   .blurb { text-align: center; color: #eaf6f4; }
-  .blurb p { margin: 0; font: 700 var(--bs) / 1.18 Figtree, sans-serif; letter-spacing: -.015em; text-wrap: balance; }
-  .blurb p + p { margin-top: .45em; font-weight: 500; font-size: calc(var(--bs) * .62); color: #9fd8d1; letter-spacing: 0; }
+  .blurb p { margin: 0; font: 700 var(--bs) / 1.18 Figtree, sans-serif; letter-spacing: -.015em; }
+  .blurb .flip { display: inline-block; position: relative; vertical-align: bottom; height: 1.18em; perspective: 600px; text-align: left; }
+  .blurb .flip span { position: absolute; left: 0; top: 0; color: #5fd0c6; white-space: nowrap; transform-origin: 50% 50% -0.4em; backface-visibility: hidden; }
+  .blurb p + p { margin: .5em auto 0; max-width: var(--bw2); font-weight: 500; font-size: calc(var(--bs) * .62); color: #b9dcd8; letter-spacing: 0; line-height: 1.3; text-wrap: balance; }
   .outro { text-align: center; color: #fff; }
   .o1 { display: inline-flex; align-items: center; gap: .32em; font: 800 var(--ns)/1 Figtree, sans-serif; letter-spacing: -.02em; }
   .o1 svg { height: 1.02em; width: auto; color: #5fd0c6; }
@@ -95,33 +92,32 @@
 <div id="stage">
   <div id="hosts"></div>
   <div id="world" class="abs">
-    <div id="content">
-      <div class="browser abs" id="browser">
-        <div class="tabs"><div class="dots"><i></i><i></i><i></i></div>
-          <div class="tab" id="tab1"><svg class="ic" viewBox="4.5 1.5 15 21" fill="none" stroke="#115e6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h12M6 21.5h12M7.5 2.5c0 5 4.5 6.5 4.5 9.5S7.5 16.5 7.5 21.5M16.5 2.5c0 5-4.5 6.5-4.5 9.5s4.5 4.5 4.5 9.5"/></svg>HoverTime</div>
-          <div class="tab" id="tab2"><span class="ic" style="background:#f2b33d;border-radius:4px"></span>The Water Cycle</div>
-        </div>
-        <div class="urlrow"><div class="url"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span id="urltext">coachkarle.github.io/hovertime</span></div></div>
-        <div class="bbody" id="bbody">
-          <div class="editor" id="editor">
-            <div class="etool"><span class="doc"></span><b>The Water Cycle</b><span class="menu"><span>File</span><span>Edit</span><span>View</span><span>Insert</span></span>
-              <span class="present" id="presentBtn"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l12.5-7.5z"/></svg>Present</span></div>
-            <div class="thumbs"><div class="thumb" data-n="1"></div><div class="thumb" data-n="2"></div><div class="thumb" data-n="3"></div><div class="thumb sel" data-n="4" style="background:#123a63"></div><div class="thumb" data-n="5"></div></div>
-          </div>
+    <div class="browser abs" id="browser">
+      <div class="tabs"><div class="dots"><i></i><i></i><i></i></div>
+        <div class="tab" id="tab1"><svg class="ic" viewBox="4.5 1.5 15 21" fill="none" stroke="#115e6e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h12M6 21.5h12M7.5 2.5c0 5 4.5 6.5 4.5 9.5S7.5 16.5 7.5 21.5M16.5 2.5c0 5-4.5 6.5-4.5 9.5s4.5 4.5 4.5 9.5"/></svg>HoverTime</div>
+        <div class="tab" id="tab2"><span class="ic" style="background:#f2b33d;border-radius:4px"></span>Workshop slides</div>
+      </div>
+      <div class="urlrow"><div class="url"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span id="urltext">coachkarle.github.io/hovertime</span></div></div>
+      <div class="bbody" id="bbody">
+        <div class="editor" id="editor">
+          <div class="etool"><span class="doc"></span><b>Workshop slides</b><span class="menu"><span>File</span><span>Edit</span><span>View</span><span>Insert</span></span>
+            <span class="present" id="presentBtn"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l12.5-7.5z"/></svg>Present</span></div>
+          <div class="thumbs"><div class="thumb" data-n="1"></div><div class="thumb" data-n="2"></div><div class="thumb" data-n="3"></div><div class="thumb sel" data-n="4"></div><div class="thumb" data-n="5"></div></div>
         </div>
       </div>
-      <div id="slideWrap" class="abs" style="z-index:20"></div>
     </div>
+    <div id="slideWrap" class="abs" style="z-index:20"></div>
     <div class="osbar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.6 16a5 5 0 0 1 6.8 0"/><circle cx="12" cy="19.3" r="1.2" fill="currentColor"/></svg>
       <svg viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="21" height="12" rx="3"/><rect x="4.5" y="8.5" width="13" height="7" rx="1.2" fill="currentColor" stroke="none"/><path d="M25 10v4"/></svg>
       <span>Mon 9:42</span></div>
-    <div id="dim"></div>
     <div id="wfloats"></div>
+    <div id="hl" class="abs hl"></div>
     <div id="ring" class="abs ring"></div>
     <svg id="cursor" class="abs cursor" viewBox="0 0 24 24"><path d="M5 2.5v17.2l4.6-4.3 2.9 6.6 3-1.3-2.9-6.5h6.3z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>
   </div>
-  <div id="say" class="abs"><div class="l1">Same timer.</div><div class="l2">Ten vibes.</div><div class="names" id="names"></div></div>
-  <div id="blurb" class="abs blurb"><p>A free timer that floats over your slides.</p><p>Ten vibes and built-in music.</p></div>
+  <div id="caps" class="abs"></div>
+  <div id="blurb" class="abs blurb"><p>A free timer that floats over your <span class="flip" id="flip"><span>slides.</span><span>agenda.</span><span>screen.</span></span></p>
+    <p>The no-friction facilitation timer that keeps you and your participants on track.</p></div>
   <div id="gfloats"></div>
   <div id="outro" class="abs outro">
     <div class="o1"><svg viewBox="4.5 1.5 15 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h12M6 21.5h12M7.5 2.5c0 5 4.5 6.5 4.5 9.5S7.5 16.5 7.5 21.5M16.5 2.5c0 5-4.5 6.5-4.5 9.5s4.5 4.5 4.5 9.5"/></svg>HoverTime</div>
@@ -143,11 +139,13 @@ const T_START = 1.0;                 // cursor clicks Start
 const T_FLOAT = 2.0;                 // clicks Float; the window settles in the corner by 3.0
 const T_TAB = 3.0;                   // clicks the slides tab
 const T_PRESENT = 4.5;               // clicks Present; the slide fills the screen by 5.3
-const T_PUSH = 7.0;                  // the camera moves in on the timer (until 8.0)
-const T_SAY = 7.5;                   // "Same timer." … "Ten vibes."
-const SWAPS = [9.0, 11.0, 13.0, 15.0, 17.0];   // the vibe changes every 2 s
+const T_BACK = 6.0;                  // the screen steps back a little to make room for captions (until 7.0)
+const SWAPS = [7.0, 8.0, 9.0, 10.0]; // vibe changes while "10 vibes" shows
+const T_MUSIC = 10.5, TRACKS = [[11.0, 'neonrun'], [12.0, 'horizon']];   // "14 music tracks": the songs change
+const T_PAIR = 13.0, T_PAIR_KEY = 13.5;                                   // "Pair up prompts": G shows one
+const T_CARD = 15.5;                                                      // "13 ready-made protocols": a Card in Float
 const T_GRID = 19.0;                 // all ten, counting down their last seconds
-const T_BLURB = 19.5;
+const T_BLURB = 19.5, FLIPS = [21.0, 22.5];   // slides → agenda → screen
 const T_ZERO = 23.5;                 // all ten reach 0:00 together
 const T_OUT = 25.5;
 const T_FIN = 26.0;
@@ -167,42 +165,41 @@ const VIBES = {
   scifi:    { theme: 'scifi', pals: { scifi: 'amber' } },
   '8bit':   { theme: '8bit', pals: { '8bit': 'warm' } },
 };
-/* the timer on the slide: Basic, then five changes; names and lines describe what each vibe really does */
-const HERO = [
-  ['basic', 'Basic', 'The frame drains as time runs down'],
-  ['sunrise', 'Sunrise', 'A paper sun rises over the hills'],
-  ['rain', 'Cozy Rain', 'Rain on the window, a cat asleep'],
-  ['gameshow', 'Game Show', 'The lights go dark, one by one'],
-  ['synth', 'Synthwave', 'The sun sinks into a neon grid'],
-  ['grow', 'Grow', 'A plant grows, then blooms at zero'],
+/* the timer on the slide, in order; `card` opens a protocol before floating */
+const HERO = [['basic'], ['sunrise'], ['rain'], ['gameshow'], ['synth'], ['wedge', { card: 'Most Important Point', scale: V ? 0.74 : 0.85 }]];
+const HERO_AT = [T_FLOAT, ...SWAPS, T_CARD];
+const CAPS = [
+  [T_BACK + 0.5, '<em>10</em> vibes'],
+  [T_MUSIC, '<em>14</em> music tracks'],
+  [T_PAIR, 'Pair up prompts'],
+  [T_CARD, '<em>13</em> ready-made protocols'],
 ];
 const GRID = ['basic', 'sunrise', 'synth', 'wedge', 'rain', 'gameshow', 'sand', 'grow', 'scifi', '8bit'];
 const GRID_LEN = 60;                 // grid timers are 1-minute timers, shown in their last seconds
 
 /* ---------- desktop geometry (world px) ---------- */
 const BR = { x: 44, y: 62, w: 1832, h: 994 }, BODY = { x: BR.x, y: BR.y + 106, w: BR.w, h: BR.h - 106 };
-const FS = 1.15;                                                   // Float window on the desktop
-const FL = { x: 1920 - 56 - 380 * FS, y: 1080 - 56 - 330 * FS };
-const FC = { x: FL.x + 190 * FS, y: FL.y + 165 * FS };
+const FS = V ? 1.6 : 1.3; window.FS0 = FS;                                         // Float window size on the desktop
 const EDIT = { s: (BODY.h - 74 - 100) / 1080 };                    // the slide inside the editor, fit to its height
 EDIT.x = BODY.x + 250 + (BODY.w - 250 - 1920 * EDIT.s) / 2; EDIT.y = BODY.y + 74 + 50;
+const corner = (w, h, fs = FS) => ({ x: 1920 - 56 - w * fs, y: 1080 - 56 - h * fs });
 
 /* ---------- per-format layout ---------- */
 const L = V ? {
   zoom: 1.78,
-  cams: { open: { s: 0.9, fx: 960, fy: 600, px: 540, py: 880 }, desk: { s: 0.5625, fx: 960, fy: 540, px: 540, py: 900 },
-          push: { s: 1.72, fx: FC.x, fy: FC.y, px: 540, py: 1060 } },
-  say: { x: 70, y: 250, w: 940, ls: 92, nn: 50, ng: 30, align: 'center' },
-  grid: { rows: [4, 3, 3], s: 0.62, gap: 18, y: 640 },
-  blurb: { y: 330, w: 960, size: 64 },
+  cams: { open: { s: 0.9, fx: 960, fy: 600, px: 540, py: 880 }, desk: { s: 0.5625, fx: 960, fy: 540, px: 540, py: 980 },
+          back: { s: 0.5625, fx: 960, fy: 540, px: 540, py: 980 } },
+  caps: { y: 500, size: 80 },
+  grid: { rows: [4, 3, 3], s: 0.62, gap: 18, y: 690 },
+  blurb: { y: 300, w: 1000, size: 62, w2: 900 },
   outro: { y: 640, ns: 140, ts: 46, ss: 40, ps: 24, g2: 34, g3: 64, g4: 34, w: 1000 },
 } : {
   zoom: 1.78,
   cams: { open: { s: 1, fx: 960, fy: 540, px: 960, py: 540 }, desk: { s: 1, fx: 960, fy: 540, px: 960, py: 540 },
-          push: { s: 1.75, fx: FC.x, fy: FC.y, px: 1300, py: 560 } },
-  say: { x: 120, y: 280, w: 760, ls: 104, nn: 54, ng: 60, align: 'left' },
-  grid: { rows: [5, 5], s: 0.84, gap: 24, y: 330 },
-  blurb: { y: 120, w: 1500, size: 66 },
+          back: { s: 0.8, fx: 960, fy: 540, px: 960, py: 616 } },
+  caps: { y: 44, size: 84 },
+  grid: { rows: [5, 5], s: 0.84, gap: 24, y: 350 },
+  blurb: { y: 96, w: 1700, size: 66, w2: 1300 },
   outro: { y: 330, ns: 150, ts: 50, ss: 40, ps: 24, g2: 34, g3: 70, g4: 36, w: 1600 },
 };
 
@@ -217,30 +214,26 @@ const set = (e, x, y, s = 1) => { e.style.transform = `translate(${x}px, ${y}px)
 const show = (e, on) => { e.style.display = on ? '' : 'none'; };
 const el = (tag, cls, parent, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; parent.appendChild(e); return e; };
 
-/* ---------- the slide ---------- */
-const SLIDE = `<div class="slide abs"><h1>The Water Cycle</h1><div class="sub">Turn and talk: where does rain come from?</div>
-  <div class="steps">
-   <div class="st"><b style="background:#f2b33d"><svg viewBox="0 0 24 24" fill="none" stroke="#5a3a00" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg></b><span>Evaporation<small>Water warms and rises</small></span></div>
-   <div class="st"><b style="background:#dfe9f3"><svg viewBox="0 0 24 24" fill="#6f8eaa"><path d="M7 18a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 8.5a4.5 4.5 0 0 1-.5 9.5z"/></svg></b><span>Condensation<small>Vapor cools into clouds</small></span></div>
-   <div class="st"><b style="background:#5aa9e6"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/></svg></b><span>Precipitation<small>Rain, snow, sleet, hail</small></span></div>
-  </div>
-  <svg class="art" width="700" height="420" viewBox="0 0 700 420">
-   <circle cx="560" cy="90" r="62" fill="#f2b33d"/>
-   <path d="M150 210a70 70 0 0 1 8-139 95 95 0 0 1 180 18 62 62 0 0 1-6 121z" fill="#dfe9f3"/>
-   <g stroke="#5aa9e6" stroke-width="9" stroke-linecap="round"><path d="M175 250l-14 38M235 250l-14 38M295 250l-14 38M205 318l-14 38M265 318l-14 38"/></g>
-   <g fill="none" stroke="#3f7fc0" stroke-width="8" stroke-linecap="round" opacity=".8"><path d="M440 330c25-18 45-18 70 0s45 18 70 0"/><path d="M470 375c25-18 45-18 70 0s45 18 70 0"/></g>
+/* ---------- the slide: a turn-and-talk question ---------- */
+const SLIDE = `<div class="slide abs"><div class="band"></div>
+  <div class="pill"><svg viewBox="0 0 24 24" fill="#fff"><path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h8A2.5 2.5 0 0 1 16 5.5v5a2.5 2.5 0 0 1-2.5 2.5H9l-3.5 3v-3A2.5 2.5 0 0 1 3 10.5z"/><path d="M18 8h.5A2.5 2.5 0 0 1 21 10.5v5a2.5 2.5 0 0 1-2.5 2.5V21L15 18h-3.5a2.5 2.5 0 0 1-2.4-1.8" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>Turn and talk</div>
+  <h1>What’s one small change that made a big difference for your students?</h1>
+  <div class="dir"><b>Take turns.</b> Listen for one idea you could try this week.</div>
+  <svg class="art" width="440" height="380" viewBox="0 0 440 380">
+   <path d="M40 60a40 40 0 0 1 40-40h170a40 40 0 0 1 40 40v90a40 40 0 0 1-40 40H130l-60 50v-50h10a40 40 0 0 1-40-40z" fill="#f08a4b"/>
+   <g fill="#fff"><circle cx="115" cy="105" r="14"/><circle cx="165" cy="105" r="14"/><circle cx="215" cy="105" r="14"/></g>
+   <path d="M400 190a40 40 0 0 0-40-40H210a40 40 0 0 0-40 40v80a40 40 0 0 0 40 40h100l60 46v-46h-10a40 40 0 0 0 40-40z" fill="#2f8d98"/>
+   <g stroke="#fff" stroke-width="12" stroke-linecap="round"><path d="M220 210h120M220 250h80"/></g>
   </svg></div>`;
 const slideWrap = $('slideWrap');
 slideWrap.innerHTML = SLIDE;
-const pctl = el('div', 'pctl', slideWrap, `<svg viewBox="0 0 24 24" fill="#fff"><path d="M15.5 5l-8 7 8 7z"/></svg><span>4 / 12</span><svg viewBox="0 0 24 24" fill="#fff"><path d="M8.5 5l8 7-8 7z"/></svg>`);
-pctl.style.zIndex = 2;
+const pctl = el('div', 'pctl', slideWrap, `<svg viewBox="0 0 24 24" fill="#fff"><path d="M15.5 5l-8 7 8 7z"/></svg><span>4 / 9</span><svg viewBox="0 0 24 24" fill="#fff"><path d="M8.5 5l8 7-8 7z"/></svg>`);
 
 /* ---------- float windows ---------- */
 const wf = {}, gf = {};
 for (const [k] of HERO) wf[k] = el('div', 'abs fw', $('wfloats'));
 for (const k of GRID) gf[k] = el('div', 'abs fw', $('gfloats'));
 
-/* grid slots */
 const slots = {};
 (() => {
   const g = L.grid, tw = 380 * g.s, th = 330 * g.s;
@@ -252,43 +245,49 @@ const slots = {};
 })();
 
 /* text */
-const say = $('say');
-say.style.left = L.say.x + 'px'; say.style.top = L.say.y + 'px'; say.style.width = L.say.w + 'px'; say.style.textAlign = L.say.align;
-for (const k of ['ls', 'nn', 'ng']) say.style.setProperty('--' + k, L.say[k] + 'px');
-const [l1, l2] = [say.querySelector('.l1'), say.querySelector('.l2')];
-const names = HERO.map(([, n, d]) => el('div', 'nm', $('names'), `<b>${n}</b><span>${d}</span>`));
+const caps = $('caps');
+caps.style.left = '0px'; caps.style.width = SW + 'px'; caps.style.top = L.caps.y + 'px';
+caps.style.setProperty('--cs', L.caps.size + 'px');
+const capEls = CAPS.map(([, h]) => el('div', 'cap', caps, h));
 const blurb = $('blurb'), outro = $('outro');
 blurb.style.width = L.blurb.w + 'px'; blurb.style.left = (SW - L.blurb.w) / 2 + 'px'; blurb.style.top = L.blurb.y + 'px';
-blurb.style.setProperty('--bs', L.blurb.size + 'px');
+blurb.style.setProperty('--bs', L.blurb.size + 'px'); blurb.style.setProperty('--bw2', L.blurb.w2 + 'px');
+const flip = $('flip'), flipWords = [...flip.children];
 outro.style.width = L.outro.w + 'px'; outro.style.left = (SW - L.outro.w) / 2 + 'px'; outro.style.top = L.outro.y + 'px';
 for (const k of ['ns', 'ts', 'ss', 'ps', 'g2', 'g3', 'g4']) outro.style.setProperty('--' + k, L.outro[k] + 'px');
 const [o1, o2, o3, o4] = ['.o1', '.o2', '.o3', '.o4'].map(s => outro.querySelector(s));
-const world = $('world'), cursor = $('cursor'), ring = $('ring'), dim = $('dim'), content = $('content');
+const world = $('world'), cursor = $('cursor'), ring = $('ring'), hl = $('hl');
 const editor = $('editor');
+let flipW = [];
 
 /* ---------- app instances ---------- */
 const H = {}, G = {};
-let basic, panelR, startR, floatR, floated = false, started = false;
+let basic, panelR, startR, floatR, floated = false;
+const fired = new Set();
 const all = () => [...Object.values(H), ...Object.values(G)];
+const settingsFor = k => { const v = VIBES[k]; return { v: 2, theme: v.theme, pals: v.pals || {}, colors: v.colors || {} }; };
 
 window.ready = (async () => {
   await document.fonts.ready;
-  for (const [k] of HERO) {
-    const v = VIBES[k], inBrowser = k === 'basic';
-    H[k] = await App.create({
-      settings: { v: 2, theme: v.theme, pals: v.pals || {}, colors: v.colors || {} }, dpr: 2,
-      zoom: inBrowser ? L.zoom : null,
+  for (const [k, opt] of HERO) {
+    const inBrowser = k === 'basic';
+    const I = await App.create({
+      settings: settingsFor(k), dpr: 2, zoom: inBrowser ? L.zoom : null,
       host: inBrowser ? { parent: $('bbody'), w: BODY.w, h: BODY.h } : { parent: $('hosts'), w: 1200, h: 900 },
       pip: { parent: wf[k] },
     });
-    H[k].off = 0;
-    if (!inBrowser) await App.float(H[k]);
+    I.off = 0;
+    if (opt && opt.card) {                     // open the Card and pick the protocol, as you would by hand
+      App.key(I, 'c'); App.step(I, I.t + 50);
+      const b = [...I.doc.querySelectorAll('#cardPick button')].find(b => b.textContent.includes(opt.card));
+      b.click(); App.step(I, I.t + 50);
+    }
+    if (!inBrowser) await App.float(I);
+    H[k] = I;
   }
   // grid copies: 1-minute timers whose clocks run ahead, so all ten reach 0:00 at T_ZERO
   for (const k of GRID) {
-    const v = VIBES[k];
-    const I = await App.create({ settings: { v: 2, theme: v.theme, pals: v.pals || {}, colors: v.colors || {} }, dpr: 2,
-      host: { parent: $('hosts'), w: 1200, h: 900 }, pip: { parent: gf[k] } });
+    const I = await App.create({ settings: settingsFor(k), dpr: 2, host: { parent: $('hosts'), w: 1200, h: 900 }, pip: { parent: gf[k] } });
     I.ui.timer.load(GRID_LEN * 1000);
     App.key(I, ' ');
     await App.float(I);
@@ -301,34 +300,33 @@ window.ready = (async () => {
   panelR = r(basic.doc.getElementById('panel'));
   startR = r(basic.doc.getElementById('btnStart'));
   floatR = r(basic.doc.getElementById('btnFloat'));
+  flipW = flipWords.map(w => w.getBoundingClientRect().width);
   await setTime(0);
   return true;
 })();
 
+/* app events, in time order */
+const EVENTS = [
+  [T_START, () => { basic.doc.getElementById('btnStart').click(); for (const [k] of HERO) if (k !== 'basic') App.key(H[k], ' '); }],
+  [T_FLOAT, async () => { await App.float(basic); floated = true; }],
+  ...TRACKS.map(([at, id]) => [at, () => H.synth.ui.setTrack(id)]),
+  [T_PAIR_KEY, () => App.key(H.synth, 'g')],
+];
 async function advance(t) {
-  const ms = t * 1000;
   const runAll = m => { for (const I of all()) App.run(I, m + I.off); };
-  if (!started && ms >= T_START * 1000) {
-    runAll(T_START * 1000);
-    basic.doc.getElementById('btnStart').click();
-    for (const [k] of HERO) if (k !== 'basic') App.key(H[k], ' ');
-    started = true;
+  for (const [i, [at, fn]] of EVENTS.entries()) {
+    if (fired.has(i) || t < at) continue;
+    runAll(at * 1000); await fn(); fired.add(i);
   }
-  if (!floated && ms >= T_FLOAT * 1000) {
-    runAll(T_FLOAT * 1000);
-    await App.float(basic);
-    floated = true;
-  }
-  runAll(ms);
+  runAll(t * 1000);
 }
 
 /* camera: world point (fx, fy) shown at stage point (px, py), scale s */
 function camAt(t) {
   const C = L.cams;
   let a = C.open, b = C.open, m = 0;
-  if (t < T_FLOAT) { a = b = C.open; }
-  else if (t < T_PUSH) { a = C.open; b = C.desk; m = inOut(prog(t, T_FLOAT, 1.0)); }
-  else { a = C.desk; b = C.push; m = inOut(prog(t, T_PUSH, 1.0)); }
+  if (t >= T_BACK) { a = C.desk; b = C.back; m = inOut(prog(t, T_BACK, 1.0)); }
+  else if (t >= T_FLOAT) { a = C.open; b = C.desk; m = inOut(prog(t, T_FLOAT, 1.0)); }
   const s = lerp(a.s, b.s, m), fx = lerp(a.fx, b.fx, m), fy = lerp(a.fy, b.fy, m), px = lerp(a.px, b.px, m), py = lerp(a.py, b.py, m);
   return { s, x: px - fx * s, y: py - fy * s };
 }
@@ -342,32 +340,25 @@ async function setTime(t) {
   const cam = camAt(t);
   const rise = outBack(prog(t, 0, 0.6), 1.3);
   world.style.opacity = prog(t, 0, 0.25) * (1 - wOut);
-  set(world, cam.x, cam.y + (1 - rise) * 60, cam.s);
+  set(world, cam.x, cam.y + (1 - rise) * 60 + wOut * 40, cam.s);
 
-  // tabs: HoverTime, then the slides
   const onSlides = t >= T_TAB;
   $('tab1').classList.toggle('on', !onSlides); $('tab2').classList.toggle('on', onSlides);
-  $('urltext').textContent = onSlides ? 'slides.example.com/water-cycle' : 'coachkarle.github.io/hovertime';
+  $('urltext').textContent = onSlides ? 'slides.example.com/workshop' : 'coachkarle.github.io/hovertime';
   show(editor, onSlides);
   basic.host.style.visibility = onSlides ? 'hidden' : 'visible';
 
-  // the slide: in the editor, then full screen
   show(slideWrap, onSlides);
   const pr = inOut(prog(t, T_PRESENT, 0.8));
   set(slideWrap, lerp(EDIT.x, 0, pr), lerp(EDIT.y, 0, pr), lerp(EDIT.s, 1, pr));
   slideWrap.style.boxShadow = pr < 1 ? '0 6px 24px rgba(0,0,0,.18)' : 'none';
   pctl.style.opacity = prog(t, T_PRESENT + 1.0, 0.4) * (1 - prog(t, T_PRESENT + 2.0, 0.6));
 
-  // dim and blur behind the timer while the vibes change
-  const d = inOut(prog(t, T_PUSH, 1.0));
-  dim.style.opacity = 0.72 * d;
-  content.style.filter = d > 0 ? `blur(${6 * d}px)` : '';
-
   /* --- cursor: Start, Float, the slides tab, Present --- */
   const inB = R => ({ x: BODY.x + R.left + R.width * 0.55, y: BODY.y + R.top + R.height * 0.6 });
   const pS = inB(startR), pF = inB(floatR);
-  const pT = { x: BR.x + 16 + 60 + 304 + 150, y: BR.y + 32 };
-  const pP = { x: BR.x + BR.w - 30 - 80, y: BODY.y + 37 };
+  const pT = { x: BR.x + 560, y: BR.y + 32 };
+  const pP = { x: BR.x + BR.w - 30 - 85, y: BODY.y + 37 };
   const pIn = { x: 1500, y: 1000 };
   const path = [[0.2, pIn], [0.9, pS], [1.25, pS], [1.85, pF], [2.25, pF], [2.85, pT], [3.3, pT], [4.3, pP], [4.75, pP], [5.3, { x: pP.x + 160, y: pP.y + 420 }]];
   let cp = path[0][1];
@@ -381,62 +372,73 @@ async function setTime(t) {
     const p = prog(t, c - 0.08, 0.16); if (p > 0 && p < 1) press = 1 - 0.18 * Math.sin(Math.PI * p);
     if (t >= c && t < c + 0.45) { ringT = prog(t, c, 0.45); ringP = [pS, pF, pT, pP][i]; }
   });
-  const cS = V ? 1.7 : 1.15;
   show(cursor, t < 5.4);
-  set(cursor, cp.x - 6, cp.y - 4, press * cS);
+  set(cursor, cp.x - 6, cp.y - 4, press * (V ? 1.7 : 1.15));
   cursor.style.opacity = prog(t, 0.2, 0.2) * (1 - prog(t, 4.9, 0.4));
   show(ring, ringT >= 0);
   if (ringT >= 0) { set(ring, ringP.x, ringP.y, (0.4 + ringT * 1.1) * (V ? 1.5 : 1)); ring.style.opacity = 1 - ringT; }
 
-  /* --- the timer on the desktop --- */
+  /* --- the timer in the corner: it stays put; the vibe and features change --- */
   const bob = Math.sin(t * Math.PI) * 4;               // a slow hover, one bob per bar
-  HERO.forEach(([k], i) => {
-    const e = wf[k];
-    const a = i === 0 ? T_FLOAT : SWAPS[i - 1], nx = SWAPS[i] ?? 99;
-    let vis = t >= a && (t < nx + 0.25), x = FL.x, y = FL.y + bob, s = FS, op = 1;
-    if (!floated && i === 0) vis = false;
-    if (vis && i === 0) {
-      // out of the page and into the corner
-      const s0 = panelR.width / 380, x0 = BODY.x + panelR.left, y0 = BODY.y + panelR.top + (panelR.height - 330 * s0) / 2;
-      const m = inOut(prog(t, T_FLOAT, 0.9)), mb = outBack(prog(t, T_FLOAT, 1.0), 1.2);
-      x = lerp(x0, FL.x, m); y = lerp(y0, FL.y, mb) + bob * m; s = lerp(s0, FS, m);
-    } else if (vis) {
-      const pop = outBack(prog(t, a, 0.5), 2.0);
-      s = FS * lerp(0.86, 1, pop); op = clamp(prog(t, a, 0.15));
-      x += 380 * (FS - s) / 2; y += 330 * (FS - s) / 2;
-    }
-    if (vis && t >= nx) { const sw = prog(t, nx, 0.25); op *= 1 - sw; }
+  let hlOn = false;
+  HERO.forEach(([k, opt], i) => {
+    const e = wf[k], I = H[k], FS = (opt && opt.scale || 1) * window.FS0;
+    const a = HERO_AT[i], nx = HERO_AT[i + 1] ?? T_GRID;
+    let vis = t >= a && t < nx + 0.25;
+    if (i === 0 && !floated) vis = false;
     show(e, vis);
     if (!vis) return;
+    const fwid = I.pipFrame.offsetWidth, fhei = I.pipFrame.offsetHeight;
+    e.style.width = fwid + 'px'; e.style.height = fhei + 'px';
+    const C = corner(fwid, fhei, FS);
+    let x = C.x, y = C.y + bob, s = FS, op = 1;
+    if (i === 0) {
+      const s0 = panelR.width / fwid, x0 = BODY.x + panelR.left, y0 = BODY.y + panelR.top + (panelR.height - fhei * s0) / 2;
+      const m = inOut(prog(t, T_FLOAT, 0.9)), mb = outBack(prog(t, T_FLOAT, 1.0), 1.2);
+      x = lerp(x0, C.x, m); y = lerp(y0, C.y, mb) + bob * m; s = lerp(s0, FS, m);
+    } else {
+      const pop = outBack(prog(t, a, 0.5), 2.0);
+      s = FS * lerp(0.86, 1, pop); op = clamp(prog(t, a, 0.15));
+      x += fwid * (FS - s); y += fhei * (FS - s);     // grow from the corner
+    }
+    if (t >= nx) op *= 1 - prog(t, nx, 0.25);
     set(e, x, y, s); e.style.opacity = op; e.style.zIndex = i;
+    // highlight the song button while the songs change
+    if (k === 'synth' && t >= T_MUSIC && t < T_PAIR) {
+      const b = I.pipWin.document.querySelector('.mini-music .btn');
+      if (b) {
+        const R = b.getBoundingClientRect(), pad = 6;
+        const hp = outBack(prog(t, T_MUSIC, 0.4), 2) * (1 - prog(t, T_PAIR - 0.3, 0.3));
+        hlOn = hp > 0.01;
+        const hw = (R.width + pad * 2) * s, hh = (R.height + pad * 2) * s, hs = lerp(1.25, 1, clamp(hp));
+        hl.style.width = hw + 'px'; hl.style.height = hh + 'px';
+        set(hl, x + (R.left - pad) * s - hw * (hs - 1) / 2, y + (R.top - pad) * s - hh * (hs - 1) / 2, hs);
+        hl.style.opacity = clamp(hp);
+      }
+    }
   });
+  show(hl, hlOn);
 
-  /* --- "Same timer. Ten vibes." and the vibe names --- */
-  const sOut = prog(t, T_GRID - 0.3, 0.4);
-  show(say, t >= T_SAY && sOut < 1);
-  const a1 = outCubic(prog(t, T_SAY, 0.5)), a2 = outCubic(prog(t, T_SAY + 0.5, 0.5));
-  l1.style.opacity = a1; l1.style.transform = `translateY(${(1 - a1) * 24}px)`;
-  l2.style.opacity = a2; l2.style.transform = `translateY(${(1 - a2) * 24}px)`;
-  say.style.opacity = 1 - sOut;
-  names.forEach((n, i) => {
-    const a = i === 0 ? T_SAY + 0.5 : SWAPS[i - 1], nx = SWAPS[i] ?? 99;
-    const pin = outCubic(prog(t, a, 0.4)), pout = prog(t, nx, 0.2);
-    const vis = pin > 0 && pout < 1;
-    show(n, vis);
+  /* --- captions --- */
+  capEls.forEach((c, i) => {
+    const a = CAPS[i][0], nx = CAPS[i + 1] ? CAPS[i + 1][0] : T_GRID - 0.3;
+    const pin = outBack(prog(t, a, 0.45), 1.6), pout = prog(t, nx, 0.2);
+    const vis = t >= a && pout < 1;
+    show(c, vis);
     if (!vis) return;
-    n.style.opacity = pin * (1 - pout);
-    n.style.transform = `translateY(${(1 - pin) * 26 - pout * 16}px)`;
+    c.style.opacity = clamp(prog(t, a, 0.15)) * (1 - pout);
+    c.style.transform = `translateY(${(1 - pin) * 30 - pout * 20}px) scale(${lerp(0.92, 1, clamp(pin))})`;
   });
 
   /* --- all ten: their last seconds, then 0:00 together --- */
   for (const k of GRID) {
     const e = gf[k], sl = slots[k];
+    e.style.width = '380px'; e.style.height = '330px';
     const a = T_GRID + 0.2 + sl.k * 0.08;
     const pop = outBack(prog(t, a, 0.5), 2.2);
     let op = clamp(prog(t, a, 0.12)), vis = op > 0;
     let s = sl.s * lerp(0.3, 1, Math.max(0, pop));
-    // a little hop when they all hit zero
-    s *= 1 + 0.07 * Math.sin(Math.PI * prog(t, T_ZERO + sl.k * 0.03, 0.4));
+    s *= 1 + 0.07 * Math.sin(Math.PI * prog(t, T_ZERO + sl.k * 0.03, 0.4));   // a little hop at 0:00
     let x = sl.x + 380 * (sl.s - s) / 2, y = sl.y + 330 * (sl.s - s) / 2 + (1 - outCubic(prog(t, a, 0.5))) * 40;
     const out = inOut(prog(t, T_OUT + sl.k * 0.03, 0.4));
     if (out > 0) { const s2 = s * (1 - 0.6 * out); x += 380 * (s - s2) / 2; y += 330 * (s - s2) / 2 + out * 30; s = s2; op *= 1 - out; vis = out < 1; }
@@ -445,11 +447,21 @@ async function setTime(t) {
     set(e, x, y, s); e.style.opacity = op;
   }
 
-  /* --- blurb --- */
+  /* --- blurb, with the last word flipping: slides → agenda → screen --- */
   const bi = outCubic(prog(t, T_BLURB, 0.6)), bo = prog(t, T_OUT, 0.3);
   show(blurb, t >= T_BLURB && bo < 1);
   blurb.style.opacity = bi * (1 - bo);
   blurb.style.transform = `translateY(${(1 - bi) * 20}px)`;
+  let idx = 0, fp = 1;
+  FLIPS.forEach((f, i) => { if (t >= f) { idx = i + 1; fp = prog(t, f, 0.4); } });
+  const fe = inOut(fp);
+  flip.style.width = (idx > 0 ? lerp(flipW[idx - 1], flipW[idx], fe) : flipW[0]) + 'px';
+  flipWords.forEach((w, i) => {
+    let rot = 90, o = 0;
+    if (i === idx) { rot = idx > 0 ? lerp(-90, 0, fe) : 0; o = idx > 0 ? clamp(fe * 2 - 0.4) : 1; }
+    else if (i === idx - 1 && fe < 1) { rot = lerp(0, 90, fe); o = clamp(1 - fe * 2); }
+    w.style.transform = `rotateX(${rot}deg)`; w.style.opacity = o;
+  });
 
   /* --- closing --- */
   show(outro, t >= T_FIN);
