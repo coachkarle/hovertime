@@ -21,6 +21,8 @@
     const realDate = win.Date;
     const base = new realDate(2026, 0, 12, 9, 30, 0).getTime();          // a fixed morning, for anything that shows the clock
     win.performance.now = () => I.t;
+    // sharper canvases, since the video zooms in on the Float window
+    if (I.opts.dpr) Object.defineProperty(win, 'devicePixelRatio', { get: () => I.opts.dpr, configurable: true });
     class VDate extends realDate {
       constructor(...a) { if (a.length) super(...a); else super(base + I.t); }
       static now() { return base + I.t; }

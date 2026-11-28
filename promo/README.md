@@ -1,6 +1,11 @@
 # HoverTime promo videos
 
-A 30-second promo with no sound (music is added afterwards in Canva). It shows the timer in a browser, a click on Float, then the Float window staying on top over a slide, an agenda, a class website and a brainstorm board while it counts down. Then all ten vibes appear with one short blurb, then the closing slide.
+A 30-second promo with no sound (music is added afterwards in Canva). Storyboard:
+
+1. **0–5.3 s:** HoverTime in a browser tab. The cursor clicks Start, then Float, and the timer pops out into its own window. It clicks the slides tab, then Present, and the slide fills the screen. The timer stays on top, counting down.
+2. **5.3–19 s:** the presentation holds. The camera moves in on the timer, the slide dims, and "Same timer. Ten vibes." appears. The timer changes vibe every 2 s (Basic, Sunrise, Cozy Rain, Game Show, Synthwave, Grow), each named with one line on what it does.
+3. **19–25.5 s:** all ten vibes in a grid with one blurb, counting down their last few seconds. All ten reach 0:00 together at 23.5 s, each with its own finish: "Time's up", confetti, the lamp clicking off.
+4. **26–30 s:** the closing slide: logo, tagline, web address, and "Free · No sign-up · No ads".
 
 The video runs **the real app**. `engine.js` loads copies of `../index.html` into the page and gives each copy:
 
@@ -37,19 +42,21 @@ node promo/render.js 169 check 30 1.2 2.8 5 12.5 19 24.3 29
 
 Near the top of the script in `promo.html`:
 
-- **Timing:** `T_START`, `T_FLOAT`, `T_AWAY`, `SCENES` (3.5 s each), `T_GRID`, `T_BLURB`, `T_OUT`, `T_FIN`. All are multiples of 0.5 s (beats at 120 BPM).
-- **Vibes and colors:** `VIBES`. Look-alikes get different color settings so each reads on its own: Sand uses Rose, 8-bit uses Warm, Sci-Fi uses Amber. `HERO` sets which vibe floats over each screen, and `GRID` sets the order of the ten.
-- **Screens under the Float window:** the `SCREENS` HTML (designed at 1920×1080). Keep the bottom-right corner clear for the window.
-- **Layout per format:** `L` (browser size and page zoom, Float corner, grid rows, text sizes).
+- **Timing:** `T_START`, `T_FLOAT`, `T_TAB`, `T_PRESENT`, `T_PUSH`, `T_SAY`, `SWAPS`, `T_GRID`, `T_ZERO`, `T_OUT`, `T_FIN`. All are multiples of 0.5 s (beats at 120 BPM).
+- **The grid's countdown:** grid copies are 1-minute timers (`GRID_LEN`) whose clocks run ahead, so they all hit 0:00 at `T_ZERO`.
+- **Vibes and colors:** `VIBES`. Look-alikes get different color settings so each reads on its own: Sand uses Rose, 8-bit uses Warm, Sci-Fi uses Amber. `HERO` sets the vibes shown on the slide, with each one's name and line. `GRID` sets the order of the ten.
+- **The slide and the editor:** the `SLIDE` HTML (designed at 1920×1080) and the editor markup. Keep the bottom-right corner clear for the timer.
+- **Layout per format:** `L`. `cams` holds the camera positions (opening, desktop, push-in on the timer); `say`, `grid`, `blurb` and `outro` hold the text and grid sizes.
 - **Blurb, tagline, small print:** the `blurb` and `outro` blocks in the HTML.
 
 ## What's claimed, and why it's safe
 
 - "Free · No sign-up · No ads": the app has no account, payment or ad code. Its own page says the same.
 - "Floats over your slides" is the app's own wording. Float needs desktop Chrome or Edge 116+.
-- "Ten vibes, built-in music, and cards for your directions": these are in `index.html`.
+- "Ten vibes and built-in music": both in `index.html`. Not "each with its own music": several vibes share a song set.
 - Nothing says "works offline" or "no tracking". There's an anonymous, cookie-free visit counter. The video strips that script so renders don't count as visits.
-- The slides, agenda, website and board in the background are made-up examples, not real products.
+- The slide editor, the slide and `slides.example.com` are made up. Nothing imitates PowerPoint, Keynote, Google Slides or Canva.
+- Each vibe's line describes what its code draws (see the `RENDERER:` comments in `index.html`).
 
 ## Gotchas
 
@@ -57,4 +64,5 @@ Near the top of the script in `promo.html`:
 - Hide finished pieces with `display: none`, not `visibility: hidden`.
 - The page must be served over http (not `file://`), so the app copies can share the promo page's origin.
 - Chromium has a native `documentPictureInPicture`, so the stand-in is installed with `Object.defineProperty`. A plain assignment silently does nothing.
+- The canvases render at 2× (`dpr` in `engine.js`) so the zoomed-in timer stays sharp.
 - Music plays silently inside the app copies (headless Chromium has no audio output). That's harmless; the video is silent.
