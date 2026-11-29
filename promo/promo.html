@@ -74,20 +74,20 @@
   #caps { text-align: center; }
   .cap { position: absolute; left: 0; right: 0; top: 0; color: #fff; font: 800 var(--cs)/1.05 Figtree, sans-serif; letter-spacing: -.02em; }
   .cap span { display: inline-block; padding: .14em .5em .18em; border-radius: 999px; background: #09181f; }
-  .intro { color: #e8f4f2; font: 500 var(--is)/1.25 Figtree, sans-serif; text-wrap: balance; }
+  .intro { color: #e8f4f2; font: 500 var(--is)/1.25 Figtree, sans-serif; text-wrap: balance; background: #09181f; border-radius: 28px; padding: .7em .9em .8em; box-sizing: border-box;
+    box-shadow: 0 18px 40px rgba(0,0,0,.35), 0 0 0 2px rgba(95,208,198,.35); transform-origin: 50% 50%; }
   .intro b { display: block; font-weight: 800; font-size: 1.45em; color: #fff; margin-bottom: .2em; letter-spacing: -.01em; }
   .cap em { font-style: normal; color: #5fd0c6; }
 
   .blurb { text-align: center; color: #eaf6f4; }
   .blurb p { margin: 0; font: 700 var(--bs) / 1.18 Figtree, sans-serif; letter-spacing: -.015em; }
   .blurb .flip { display: inline-block; position: relative; vertical-align: bottom; height: 1.18em; perspective: 600px; text-align: left; }
-  .blurb .flip span { position: absolute; left: 0; top: 0; color: #5fd0c6; white-space: nowrap; transform-origin: 50% 50% -0.4em; backface-visibility: hidden; }
+  .blurb .flip span { position: absolute; left: 0; top: 0; color: #a3ebe3; white-space: nowrap; transform-origin: 50% 50% -0.4em; backface-visibility: hidden; }
   .blurb p + p { margin: .5em auto 0; max-width: var(--bw2); font-weight: 500; font-size: calc(var(--bs) * .62); color: #b9dcd8; letter-spacing: 0; line-height: 1.3; text-wrap: balance; }
   .outro { text-align: center; color: #fff; }
   .o1 { display: inline-flex; align-items: center; gap: .32em; font: 800 var(--ns)/1 Figtree, sans-serif; letter-spacing: -.02em; }
   .o1 svg { height: 1.02em; width: auto; color: #5fd0c6; }
-  .o2 { margin-top: var(--g2); font: 500 var(--ts)/1.25 Figtree, sans-serif; color: #cfe9e6; }
-  .o2b { margin: .7em auto 0; max-width: var(--bw); font: 500 calc(var(--ts) * .72)/1.35 Figtree, sans-serif; color: #9fc3c4; text-wrap: balance; }
+  .o2 { margin: var(--g2) auto 0; max-width: var(--bw); font: 500 var(--ts)/1.3 Figtree, sans-serif; color: #cfe9e6; text-wrap: balance; }
   .o3 { margin-top: var(--g3); font: 700 var(--ss)/1 Figtree, sans-serif; color: #5fd0c6; letter-spacing: .01em; }
   .o4 { margin-top: var(--g4); font: 600 var(--ps)/1 Figtree, sans-serif; color: #9fbfc0; letter-spacing: .18em; text-transform: uppercase; }
 </style>
@@ -126,8 +126,7 @@
   <div id="gfloats"></div>
   <div id="outro" class="abs outro">
     <div class="o1"><svg viewBox="4.5 1.5 15 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h12M6 21.5h12M7.5 2.5c0 5 4.5 6.5 4.5 9.5S7.5 16.5 7.5 21.5M16.5 2.5c0 5-4.5 6.5-4.5 9.5s4.5 4.5 4.5 9.5"/></svg>HoverTime</div>
-    <div class="o2">Stay afloat with your timekeeping sidekick.</div>
-    <div class="o2b">The no-prep facilitation timer that keeps you and your participants on track.</div>
+    <div class="o2">The no-prep facilitation timer that keeps you and your participants on track.</div>
     <div class="o3">coachkarle.github.io/hovertime</div>
     <div class="o4">Free · No sign-up · No ads</div>
   </div>
@@ -195,19 +194,19 @@ const corner = (w, h, fs = FS) => ({ x: 1920 - 56 - w * fs, y: 1080 - 56 - h * f
 /* ---------- per-format layout ---------- */
 const L = V ? {
   zoom: 1.78,
-  cams: { open: { s: 0.9, fx: 960, fy: 600, px: 540, py: 880 }, desk: { s: 0.5625, fx: 960, fy: 540, px: 540, py: 980 },
+  cams: { open: { s: 0.9, fx: 960, fy: 600, px: 540, py: 950 }, desk: { s: 0.5625, fx: 960, fy: 540, px: 540, py: 980 },
           back: { s: 0.5625, fx: 960, fy: 540, px: 540, py: 980 } },
   caps: { y: 500, size: 66 },
-  grid: { rows: [4, 3, 3], s: 0.62, gap: 18, y: 690 },
-  blurb: { y: 300, w: 1000, size: 62, w2: 900 },
+  grid: { rows: [4, 3, 3], s: 0.62, gap: 18, y: 640 },
+  blurb: { y: 380, w: 1000, size: 72, w2: 900 },
   outro: { y: 640, ns: 140, ts: 46, ss: 40, ps: 24, g2: 34, g3: 64, g4: 34, w: 1000 },
 } : {
   zoom: 1.78,
   cams: { open: { s: 1, fx: 960, fy: 540, px: 960, py: 540 }, desk: { s: 1, fx: 960, fy: 540, px: 960, py: 540 },
           back: { s: 0.8, fx: 960, fy: 540, px: 960, py: 616 } },
   caps: { y: 34, size: 80 },
-  grid: { rows: [5, 5], s: 0.84, gap: 24, y: 350 },
-  blurb: { y: 96, w: 1700, size: 66, w2: 1300 },
+  grid: { rows: [5, 5], s: 0.84, gap: 24, y: 290 },
+  blurb: { y: 130, w: 1800, size: 78, w2: 1300 },
   outro: { y: 330, ns: 150, ts: 50, ss: 40, ps: 24, g2: 34, g3: 70, g4: 36, w: 1600 },
 };
 
@@ -263,7 +262,7 @@ blurb.style.setProperty('--bs', L.blurb.size + 'px'); blurb.style.setProperty('-
 const flip = $('flip'), flipWords = [...flip.children];
 outro.style.width = L.outro.w + 'px'; outro.style.left = (SW - L.outro.w) / 2 + 'px'; outro.style.top = L.outro.y + 'px';
 for (const k of ['ns', 'ts', 'ss', 'ps', 'g2', 'g3', 'g4']) outro.style.setProperty('--' + k, L.outro[k] + 'px');
-const [o1, o2, o3, o4, o2b] = ['.o1', '.o2', '.o3', '.o4', '.o2b'].map(s => outro.querySelector(s));
+const [o1, o2, o3, o4] = ['.o1', '.o2', '.o3', '.o4'].map(s => outro.querySelector(s));
 outro.style.setProperty('--bw', (V ? 860 : 1100) + 'px');
 const intro = $('intro');
 const world = $('world'), cursor = $('cursor'), ring = $('ring'), hl = $('hl');
@@ -312,8 +311,8 @@ window.ready = (async () => {
   floatR = r(basic.doc.getElementById('btnFloat'));
   flipW = flipWords.map(w => w.getBoundingClientRect().width);
   // the opening line sits in the empty space beside the app (horizontal) or above the browser (vertical)
-  if (V) { intro.style.left = '90px'; intro.style.width = '900px'; intro.style.top = '170px'; intro.style.textAlign = 'center'; intro.style.setProperty('--is', '42px'); }
-  else { const w = panelR.left - 110; intro.style.left = BODY.x + 60 + 'px'; intro.style.width = w + 'px'; intro.style.top = BODY.y + panelR.top + 40 + 'px'; intro.style.setProperty('--is', '34px'); }
+  if (V) { intro.style.left = '60px'; intro.style.width = '960px'; intro.style.top = '160px'; intro.style.textAlign = 'center'; intro.style.setProperty('--is', '42px'); }
+  else { const w = panelR.left - 100; intro.style.left = BODY.x + 50 + 'px'; intro.style.width = w + 'px'; intro.style.top = BODY.y + panelR.top + 40 + 'px'; intro.style.setProperty('--is', '34px'); }
   // from the protocols on: move in on the Float window so the card and the ⋯ menu are readable
   { const f = H.wedge.pipFrame, fs = FS * (HERO[HERO.length - 1][1].scale || 1), c = corner(f.offsetWidth, f.offsetHeight, fs);
     toolsCam = { s: V ? 1.05 : 1.35, fx: c.x + f.offsetWidth * fs * 0.5, fy: c.y + f.offsetHeight * fs * 0.4, px: V ? 540 : 1180, py: V ? 1050 : 580 }; }
@@ -454,7 +453,8 @@ async function setTime(t) {
   const ii = outCubic(prog(t, T_INTRO, 0.5)), io = prog(t, T_TAB - 0.4, 0.3);
   show(intro, ii > 0 && io < 1);
   intro.style.opacity = ii * (1 - io);
-  intro.style.transform = `translateY(${(1 - ii) * 18}px)`;
+  const pulse = 1 + 0.025 * Math.sin(Math.PI * 2 * Math.max(0, t - T_INTRO - 0.5));   // a gentle pulse, one per second
+  intro.style.transform = `translateY(${(1 - ii) * 18}px) scale(${lerp(0.9, 1, outBack(prog(t, T_INTRO, 0.5), 1.6)) * pulse})`;
 
   /* --- captions --- */
   capEls.forEach((c, i) => {
@@ -506,7 +506,6 @@ async function setTime(t) {
   o1.style.opacity = prog(t, T_FIN, 0.25);
   o1.style.transform = `translateY(${Math.sin((t - T_FIN) * Math.PI) * 6 * prog(t, T_FIN + 0.6, 0.6)}px) scale(${lerp(0.7, 1, Math.max(0, b))})`;
   const t2 = outCubic(prog(t, T_FIN + 0.5, 0.5)); o2.style.opacity = t2; o2.style.transform = `translateY(${(1 - t2) * 16}px)`;
-  const t2b = outCubic(prog(t, T_FIN + 0.8, 0.5)); o2b.style.opacity = t2b; o2b.style.transform = `translateY(${(1 - t2b) * 16}px)`;
   const t3 = outCubic(prog(t, T_FIN + 1.0, 0.5)); o3.style.opacity = t3; o3.style.transform = `translateY(${(1 - t3) * 16}px)`;
   o4.style.opacity = 0.8 * outCubic(prog(t, T_FIN + 1.5, 0.6));
 }
