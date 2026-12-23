@@ -1,5 +1,5 @@
 /* HoverTime Focus: visual vibes.
-   A verbatim copy of the Themes half of module 5 in ../index.html. Focus uses Sand Timer, Wedge and Cozy Rain.
+   A verbatim copy of the Themes half of module 5 in ../index.html. Focus uses Sand Timer and Wedge.
    Don't edit it here: change ../index.html, then copy it over again. */
 'use strict';
 const Themes = (() => {

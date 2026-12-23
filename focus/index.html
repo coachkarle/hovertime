@@ -52,11 +52,6 @@ h1 span { font-weight: 500; opacity: .8; }
 html[data-theme=sand] .stage, html[data-theme=wedge] .stage { padding: 0; }
 html[data-theme=sand] #sandGlass, html[data-theme=wedge] #wedgeDial { display: block; width: 100%; height: clamp(170px, 34vh, 290px); margin-bottom: 8px; }
 html[data-theme=sand] .digits, html[data-theme=wedge] .digits { font-size: 56px; }
-html[data-theme=rain] .stage { height: clamp(230px, 40vh, 320px); padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 12px; overflow: hidden; }
-html[data-theme=rain] #rainScene { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
-html[data-theme=rain] .time { position: relative; }
-html[data-theme=rain] .digits { font-weight: 400; color: var(--rn-digit); text-shadow: 0 2px 14px rgba(0,0,0,.6); }
-html[data-theme=rain] .sub:not(:empty) { display: inline-block; padding: 1px 10px; border-radius: 99px; background: rgba(0,0,0,.6); color: #fff; }
 .sub { color: var(--soft); font-size: 14px; margin-top: 6px; min-height: 20px; }
 .cue { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--deep); color: var(--deep-ink); border-left: 4px solid var(--tone); }
 .cue b { display: block; }
@@ -89,7 +84,6 @@ html:is([data-theme=sand], [data-theme=wedge]) body.pip .stage .digits { font-si
 html:is([data-theme=sand], [data-theme=wedge]) body.pip .stage canvas { flex: none; margin: 0; }
 html[data-theme=sand] body.pip #sandGlass { height: 100%; width: 24%; max-width: 170px; }
 html[data-theme=wedge] body.pip #wedgeDial { height: 100%; width: 42%; max-width: 260px; }
-html[data-theme=rain] body.pip .stage { height: auto; }
 body.pip .sub { margin-top: 2px; }
 body.pip .cue, body.pip .pickup { padding: 6px 10px; font-size: 14px; }
 body.pip .btn { padding: 8px 10px; font-size: 14px; }
@@ -115,7 +109,7 @@ body.pip #controls .btn { padding: 8px; font-size: 13px; }
 
     <div class="stage" id="stage">
       <svg aria-hidden="true"><rect/><rect class="arc" id="arc" pathLength="100" stroke-dasharray="100 100"/></svg>
-      <canvas id="sandGlass" aria-hidden="true"></canvas><canvas id="wedgeDial" aria-hidden="true"></canvas><canvas id="rainScene" aria-hidden="true"></canvas>
+      <canvas id="sandGlass" aria-hidden="true"></canvas><canvas id="wedgeDial" aria-hidden="true"></canvas>
       <div class="time"><div class="digits" id="clock" role="timer"></div><div class="sub" id="sub"></div></div>
     </div>
 
@@ -157,7 +151,7 @@ body.pip #controls .btn { padding: 8px; font-size: 13px; }
   if (!PLAN[s.min]) s.min = 45;
   if (s.mode !== 'setup' && s.running && Date.now() - s.endAt > 60 * MIN) toSetup();     // left over from an earlier day
   if (s.mode !== 'setup' && !s.running && !(s.left > 0)) toSetup();
-  const VIBES = [['basic', 'Basic'], ['sand', 'Sand Timer'], ['wedge', 'Wedge'], ['rain', 'Cozy Rain']];
+  const VIBES = [['basic', 'Basic'], ['sand', 'Sand Timer'], ['wedge', 'Wedge']];
   if (!VIBES.some(([id]) => id === s.vibe)) s.vibe = 'basic';
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
 
@@ -283,7 +277,6 @@ body.pip #controls .btn { padding: 8px; font-size: 13px; }
     set(el.heading, setup ? 'Choose a work block' : s.mode === 'break' ? 'Break' : s.task.trim() || 'Focus');
 
     set(el.clock, setup ? TimerCore.format(s.min * MIN) : up ? '+' + TimerCore.format(Math.floor(-r / 1000) * 1000) : TimerCore.format(r));
-    el.clock.value = el.clock.textContent;                // Cozy Rain measures this to shade behind the digits
     set(el.sub, setup ? `Wrap up at ${plan.wrap} min left, note at ${NOTE_MIN}` : up ? 'Ended at ' + clockTime(s.endAt) : s.running ? (s.mode === 'break' ? 'Back at ' : 'Ends at ') + clockTime(s.endAt) + (ctx ? '' : ' · Click anywhere for sound') : 'Paused');
     el.arc.style.strokeDashoffset = setup || up ? 0 : 100 * (1 - r / s.total);
     const c = COPY[p]; show(el.cue, !!c);
