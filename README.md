@@ -26,7 +26,8 @@ A separate page for your own work blocks: **[coachkarle.github.io/hovertime/focu
 - **Blocks:** 30, 45, or 60 minutes.
 - **Wrap up:** a rising chime with 5, 7, or 10 minutes left.
 - **Leave a note:** a falling chime at 2 minutes, with a "Next, I'll…" box. Your note shows when you start your next block.
-- **Time's up:** one chime, then it quietly counts up until you take a break, start another block, or finish.
+- **Vibes:** Basic, Sand Timer, Wedge, or Cozy Rain. Switch anytime, even mid-block.
+- **Time's up:** one chime, then it counts up, with a soft tick every 5 minutes you go over (for up to an hour), until you take a break, start another block, or finish.
 - Your task and notes stay in your own browser. Reloading the page doesn't lose your block.
 
 ## Keyboard

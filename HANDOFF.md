@@ -7,7 +7,7 @@ For people and AI assistants (Claude or otherwise) building another tool that wa
 ## The shape of it
 
 - **One file, no build, no dependencies.** Everything lives in `index.html` (about 7,900 lines, 580 KB): HTML, CSS, and one script. All sound is synthesized live with the Web Audio API. There are no audio files.
-- **Plus a separate solo timer** in `focus/`. `focus/engine.js` is a verbatim copy of modules 1–4; if you change those modules in `index.html`, copy them over again.
+- **Plus a separate solo timer** in `focus/`. `focus/engine.js` is a verbatim copy of modules 1–4, and `focus/themes.js` of the `Themes` half of module 5; if you change that code in `index.html`, copy them over again.
 - **Five modules**, each an IIFE that returns a small API. All of them are exposed on `window.PocketTimer` for tests and reuse:
 
 | Module | Global | What it is | Reuse difficulty |

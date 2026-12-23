@@ -12,28 +12,27 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root {
-  --bg: #0c1c24; --panel: #14384a; --btn: #1d4f63; --ink: #ffffff; --soft: #bcd6dc;
-  --primary: #bdeee8; --on-primary: #0c1c24; --line: #3b8791;
-  --focus: #5fd0c6; --wrap: #f6c667; --note: #ff9d7e;
-  --tone: var(--focus);
+:root {                              /* Basic; the other vibes set these from themes.js */
+  --bg: #0c1c24; --bg-ink: #ffffff; --panel: #13384a; --deep: #0c1c24; --deep-ink: #ffffff; --ink: #ffffff; --soft: #bdeee8;
+  --btn: #1d4f63; --btn-ink: #ffffff; --primary: #bdeee8; --on-primary: #091d20; --chip-line: #3a8fa0; --accent: #5fd0c6;
+  --wrap: #f6c667; --note: #ff9d7e; --tone: var(--accent);
   --font: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 500 16px/1.4 var(--font); }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--bg-ink); font: 500 16px/1.4 var(--font); }
 button, input { font: inherit; color: inherit; }
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
 main { max-width: 480px; margin: 0 auto; padding: 24px 16px; }
 .top { display: flex; align-items: baseline; justify-content: space-between; margin: 0 4px 12px; }
 h1 { font-size: 18px; font-weight: 800; margin: 0; }
-h1 span { font-weight: 500; color: var(--soft); }
-.top a { color: var(--soft); font-size: 14px; }
-.panel { background: var(--panel); border-radius: 16px; border-top: 3px solid var(--tone); padding: 18px; display: flex; flex-direction: column; gap: 14px; transition: border-color .8s; }
+h1 span { font-weight: 500; opacity: .8; }
+.top a { color: inherit; opacity: .85; font-size: 14px; }
+.panel { background: var(--panel); color: var(--ink); border-radius: 16px; border-top: 3px solid var(--tone); padding: 18px; display: flex; flex-direction: column; gap: 14px; transition: border-color .8s; }
 .panel[data-phase=wrap] { --tone: var(--wrap); }
 .panel[data-phase=note], .panel[data-phase=over] { --tone: var(--note); }
 
-.btn { border: 0; border-radius: 10px; background: var(--btn); padding: 10px 14px; font-weight: 700; cursor: pointer; }
+.btn { border: 0; border-radius: 10px; background: var(--btn); color: var(--btn-ink); padding: 10px 14px; font-weight: 700; cursor: pointer; }
 .btn:hover { filter: brightness(1.12); }
 .btn.primary { background: var(--primary); color: var(--on-primary); flex: 1 1 auto; }
 .btn.small { padding: 6px 12px; font-size: 14px; }
@@ -44,38 +43,53 @@ h1 span { font-weight: 500; color: var(--soft); }
 
 .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }
 .head p { margin: 0; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.clock { position: relative; text-align: center; padding: 20px 10px 16px; }
-.clock svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.clock rect { x: 3px; y: 3px; width: calc(100% - 6px); height: calc(100% - 6px); rx: 18px; fill: none; stroke-width: 6; stroke: var(--btn); }
-.clock rect.arc { stroke: var(--tone); transition: stroke .8s; }
+.stage { position: relative; text-align: center; padding: 20px 10px 16px; }
+.stage svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.stage rect { x: 3px; y: 3px; width: calc(100% - 6px); height: calc(100% - 6px); rx: 18px; fill: none; stroke-width: 6; stroke: var(--btn); }
+.stage rect.arc { stroke: var(--tone); transition: stroke .8s; }
+.stage canvas, html:not([data-theme=basic]) .stage svg { display: none; }
 .digits { font-size: 84px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+html[data-theme=sand] .stage, html[data-theme=wedge] .stage { padding: 0; }
+html[data-theme=sand] #sandGlass, html[data-theme=wedge] #wedgeDial { display: block; width: 100%; height: clamp(170px, 34vh, 290px); margin-bottom: 8px; }
+html[data-theme=sand] .digits, html[data-theme=wedge] .digits { font-size: 56px; }
+html[data-theme=rain] .stage { height: clamp(230px, 40vh, 320px); padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 12px; overflow: hidden; }
+html[data-theme=rain] #rainScene { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+html[data-theme=rain] .time { position: relative; }
+html[data-theme=rain] .digits { font-weight: 400; color: var(--rn-digit); text-shadow: 0 2px 14px rgba(0,0,0,.6); }
+html[data-theme=rain] .sub:not(:empty) { display: inline-block; padding: 1px 10px; border-radius: 99px; background: rgba(0,0,0,.6); color: #fff; }
 .sub { color: var(--soft); font-size: 14px; margin-top: 6px; min-height: 20px; }
-.cue { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bg); border-left: 4px solid var(--tone); }
+.cue { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--deep); color: var(--deep-ink); border-left: 4px solid var(--tone); }
 .cue b { display: block; }
-.pickup { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bg); border-left: 4px solid var(--focus); display: flex; gap: 10px; align-items: flex-start; }
+.pickup { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--deep); color: var(--deep-ink); border-left: 4px solid var(--accent); display: flex; gap: 10px; align-items: flex-start; }
 .pickup div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .pickup small, label.field { color: var(--soft); font-size: 14px; }
 .pickup small { display: block; }
-.x { background: none; border: 0; color: var(--soft); cursor: pointer; font-size: 20px; line-height: 1; padding: 4px 8px; border-radius: 6px; }
+.x { background: none; border: 0; color: inherit; cursor: pointer; font-size: 20px; line-height: 1; padding: 4px 8px; border-radius: 6px; }
 label.field { display: block; }
-.field input { display: block; width: 100%; margin-top: 4px; padding: 11px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); font-size: 16px; }
-.field input::placeholder { color: #9dbac1; }
+.field input { display: block; width: 100%; margin-top: 4px; padding: 11px 12px; border-radius: 10px; border: 1.5px solid var(--chip-line); background: var(--deep); color: var(--deep-ink); font-size: 16px; }
+.field input::placeholder { color: inherit; opacity: .72; }
 
 .sound { border-top: 1px solid var(--btn); padding-top: 14px; display: flex; flex-direction: column; gap: 10px; }
-.chip { border: 1.5px solid var(--line); background: none; border-radius: 99px; padding: 5px 12px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.chip { border: 1.5px solid var(--chip-line); background: none; border-radius: 99px; padding: 5px 12px; font-size: 14px; font-weight: 600; cursor: pointer; }
 .chip[aria-pressed=true] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .vol { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--soft); }
 .vol input { flex: 1; accent-color: var(--primary); }
-.floating { text-align: center; color: var(--soft); padding: 40px 0; }
-.foot { text-align: center; font-size: 14px; color: var(--soft); margin-top: 14px; }
+.floating { text-align: center; padding: 40px 0; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Float: just the time, the cue, and the buttons */
-body.pip { min-height: 0; background: var(--panel); }
-body.pip .panel { border-radius: 0; min-height: 100vh; padding: 10px 12px; gap: 8px; }
+body.pip { min-height: 0; overflow-x: hidden; background: var(--panel); }
+body.pip .panel { border-radius: 0; height: 100vh; min-height: min-content; padding: 10px 12px; gap: 8px; }
 body.pip .sound { display: none; }
-body.pip .clock { padding: 12px 8px 8px; }
-body.pip .digits { font-size: clamp(40px, 17vw, 110px); }
+body.pip .stage { flex: 1 1 0; min-height: 84px; padding: 6px 8px; display: flex; align-items: center; justify-content: center; gap: 5%; }
+body.pip .panel[data-phase=setup] .stage { display: none; }
+html body.pip .stage .digits { font-size: min(17vw, 26vh); }
+html:is([data-theme=sand], [data-theme=wedge]) body.pip .stage { padding: 0; }
+html:is([data-theme=sand], [data-theme=wedge]) body.pip .stage .digits { font-size: min(13vw, 24vh); }
+html:is([data-theme=sand], [data-theme=wedge]) body.pip .stage canvas { flex: none; margin: 0; }
+html[data-theme=sand] body.pip #sandGlass { height: 100%; width: 24%; max-width: 170px; }
+html[data-theme=wedge] body.pip #wedgeDial { height: 100%; width: 42%; max-width: 260px; }
+html[data-theme=rain] body.pip .stage { height: auto; }
 body.pip .sub { margin-top: 2px; }
 body.pip .cue, body.pip .pickup { padding: 6px 10px; font-size: 14px; }
 body.pip .btn { padding: 8px 10px; font-size: 14px; }
@@ -99,10 +113,10 @@ body.pip #controls .btn { padding: 8px; font-size: 13px; }
       <button class="btn" type="button" data-min="60">60 <small>min</small></button>
     </div>
 
-    <div class="clock" id="clock" hidden>
+    <div class="stage" id="stage">
       <svg aria-hidden="true"><rect/><rect class="arc" id="arc" pathLength="100" stroke-dasharray="100 100"/></svg>
-      <div class="digits" id="digits" role="timer"></div>
-      <div class="sub" id="sub"></div>
+      <canvas id="sandGlass" aria-hidden="true"></canvas><canvas id="wedgeDial" aria-hidden="true"></canvas><canvas id="rainScene" aria-hidden="true"></canvas>
+      <div class="time"><div class="digits" id="clock" role="timer"></div><div class="sub" id="sub"></div></div>
     </div>
 
     <p class="cue" id="cue" hidden><b id="cueTitle"></b><span id="cueText"></span></p>
@@ -117,14 +131,15 @@ body.pip #controls .btn { padding: 8px; font-size: 13px; }
     </div>
 
     <div class="sound">
+      <div class="row" id="vibes" role="group" aria-label="Vibe"></div>
       <div class="row" id="tracks" role="group" aria-label="Music"></div>
       <label class="vol">Volume <input id="vol" type="range" min="0" max="1" step="0.01"></label>
     </div>
   </section>
-  <p class="foot" id="plan"></p>
   <div class="sr" id="live" role="status"></div>
 </main>
 <script src="engine.js"></script>
+<script src="themes.js"></script>
 <script>
 'use strict';
 (() => {
@@ -137,11 +152,13 @@ body.pip #controls .btn { padding: 8px; font-size: 13px; }
 
   /* ---------- state: wall-clock times, saved on this device, so a reload or a sleeping laptop can't lose a block ---------- */
   const KEY = 'ht-focus';
-  const s = { mode: 'setup', min: 45, total: 0, endAt: 0, left: 0, running: false, task: '', pickup: '', note: '', track: '', vol: 0.6 };
+  const s = { mode: 'setup', min: 45, total: 0, endAt: 0, left: 0, running: false, task: '', pickup: '', note: '', track: '', vol: 0.6, vibe: 'basic' };
   try { Object.assign(s, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
   if (!PLAN[s.min]) s.min = 45;
   if (s.mode !== 'setup' && s.running && Date.now() - s.endAt > 60 * MIN) toSetup();     // left over from an earlier day
   if (s.mode !== 'setup' && !s.running && !(s.left > 0)) toSetup();
+  const VIBES = [['basic', 'Basic'], ['sand', 'Sand Timer'], ['wedge', 'Wedge'], ['rain', 'Cozy Rain']];
+  if (!VIBES.some(([id]) => id === s.vibe)) s.vibe = 'basic';
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
 
   // Past the end, `remaining` goes negative: that is the quiet count-up.
@@ -170,6 +187,7 @@ body.pip #controls .btn { padding: 8px; font-size: 13px; }
       const r = Math.max(0, remaining()) + STEP;
       s.total = Math.max(r, s.total + STEP);
       if (s.running) s.endAt = Date.now() + r; else s.left = r;
+      if (drawer) drawer.onAdjust();
     },
     end() { s.endAt = Date.now(); s.running = true; if (!s.note) s.note = s.pickup; },   // stopped early: keep the old note unless it's changed
     rest() { leaveBlock(); begin('break', PLAN[s.min].rest); },
@@ -206,6 +224,44 @@ body.pip #controls .btn { padding: 8px; font-size: 13px; }
     if (p === 'breakover') { AudioEngine.cueChime(lib, out, t, key + 7); AudioEngine.cueChime(lib, out, t + 0.35, key); }
   }
 
+  /** Over time: a soft tick-tock at every 5 minutes, for up to an hour (in case you've walked away). */
+  let overs = null;
+  function overTick(up, r) {
+    const n = up ? Math.floor(-r / STEP) : 0;
+    if (overs !== null && n > overs && n <= 12 && -r - n * STEP < 10000 && ctx && ctx.state === 'running') {
+      const t = ctx.currentTime + 0.05;
+      AudioEngine.cueClick(lib, chain.cueIn, t); AudioEngine.cueClick(lib, chain.cueIn, t + 0.5);
+    }
+    overs = n;
+  }
+
+  /* ---------- vibes: HoverTime's own drawings and colors, on this page's timeline ---------- */
+  let pip = null, drawer = null;
+  function applyVibe() {
+    const t = Themes.get(s.vibe), C = Themes.Color, vars = { ...Themes.look(t, Themes.defaults()).vars };
+    vars.wrap = C.readable('#f6c667', [vars.panel], 3); vars.note = C.readable('#ff9d7e', [vars.panel], 3);
+    for (const d of [document, ...(pip ? [pip.document] : [])]) {
+      d.documentElement.dataset.theme = s.vibe;
+      for (const k in vars) d.documentElement.style.setProperty('--' + k, vars[k]);
+    }
+    drawer = s.vibe === 'basic' ? null : t.renderer;
+    if (drawer) drawer.invalidate();
+    [...el.vibes.children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vibe === s.vibe)));
+    draw();
+  }
+  function draw() {
+    if (!drawer) return;
+    const setup = s.mode === 'setup', total = setup ? s.min * MIN : s.total, rem = setup ? total : Math.max(0, remaining()), finished = rem <= 0;
+    drawer.draw({ rem, total, f: rem / total, fin: false, finished, started: !setup, running: !setup && s.running && !finished, elapsed: total - rem,
+      win: pip || window, turns: 1, FINAL_MS: 10000, finalSteps: () => 0, share: () => 1 - rem / total, switchShares: () => [] });
+  }
+  let loopId = 0;
+  function startLoop() {                                  // about 30 frames a second, on whichever window is showing the timer
+    const id = ++loopId, w = pip || window; let at = 0;
+    const frame = now => { if (id !== loopId) return; w.requestAnimationFrame(frame); if (now - at > 30) { at = now; draw(); } };
+    w.requestAnimationFrame(frame);
+  }
+
   /* ---------- screen ---------- */
   const COPY = {
     wrap: ['Start wrapping up', 'Finish this piece. Don’t start a new one.'],
@@ -222,15 +278,14 @@ body.pip #controls .btn { padding: 8px; font-size: 13px; }
     const p = phase(), r = remaining(), up = p === 'over' || p === 'breakover', plan = PLAN[s.min];
     el.panel.dataset.phase = p;
     const setup = p === 'setup', block = s.mode === 'block';
-    show(el.lengths, setup); show(el.taskField, setup); show(el.clock, !setup);
+    show(el.lengths, setup); show(el.taskField, setup);
     lengthBtns.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.min === s.min)));
     set(el.heading, setup ? 'Choose a work block' : s.mode === 'break' ? 'Break' : s.task.trim() || 'Focus');
 
-    if (!setup) {
-      set(el.digits, up ? '+' + TimerCore.format(Math.floor(-r / 1000) * 1000) : TimerCore.format(r));
-      set(el.sub, up ? '' : s.running ? (s.mode === 'break' ? 'Back at ' : 'Ends at ') + clockTime(s.endAt) + (ctx ? '' : ' · Click anywhere for sound') : 'Paused');
-      el.arc.style.strokeDashoffset = up ? 0 : 100 * (1 - r / s.total);
-    }
+    set(el.clock, setup ? TimerCore.format(s.min * MIN) : up ? '+' + TimerCore.format(Math.floor(-r / 1000) * 1000) : TimerCore.format(r));
+    el.clock.value = el.clock.textContent;                // Cozy Rain measures this to shade behind the digits
+    set(el.sub, setup ? `Wrap up at ${plan.wrap} min left, note at ${NOTE_MIN}` : up ? 'Ended at ' + clockTime(s.endAt) : s.running ? (s.mode === 'break' ? 'Back at ' : 'Ends at ') + clockTime(s.endAt) + (ctx ? '' : ' · Click anywhere for sound') : 'Paused');
+    el.arc.style.strokeDashoffset = setup || up ? 0 : 100 * (1 - r / s.total);
     const c = COPY[p]; show(el.cue, !!c);
     if (c) { set(el.cueTitle, c[0]); set(el.cueText, c[1]); }
     show(el.pickup, !!s.pickup && (setup || p === 'focus' || s.mode === 'break'));
@@ -244,10 +299,11 @@ body.pip #controls .btn { padding: 8px; font-size: 13px; }
       : block ? [[s.running ? 'Pause' : 'Resume', act.pause], ['+5 min', act.more], ['End block', act.end]]
       : [[s.running ? 'Pause' : 'Resume', act.pause], ['+5 min', act.more], ['Skip break', act.done]];
     [el.main, el.second, el.third].forEach((b, i) => { show(b, !!buttons[i]); if (buttons[i]) set(b, buttons[i][0]); });
-    set(el.plan, setup ? `Wrap-up cue with ${plan.wrap} minutes left, then a note reminder at ${NOTE_MIN} minutes.` : '');
-    document.title = setup ? 'HoverTime Focus: a solo work timer' : (up || p === 'wrap' || p === 'note' ? COPY[p][0] + ' · ' : '') + el.digits.textContent;
+    document.title = setup ? 'HoverTime Focus: a solo work timer' : (up || p === 'wrap' || p === 'note' ? COPY[p][0] + ' · ' : '') + el.clock.textContent;
 
+    overTick(up, r);
     if (last !== null && p !== last) {
+      if (up && drawer) drawer.onFinish();
       if (c) { set(el.live, c.join('. ')); if (s.running) chime(p); } else set(el.live, '');
       if (p === 'over' || p === 'break' || p === 'breakover') save();
     }
@@ -274,6 +330,12 @@ body.pip #controls .btn { padding: 8px; font-size: 13px; }
     b.addEventListener('click', () => { s.track = id; unlock(); save(); showTrack(); music(); });
     el.tracks.append(b);
   }
+  for (const [id, name] of VIBES) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = name; b.dataset.vibe = id;
+    b.addEventListener('click', () => { s.vibe = id; save(); applyVibe(); });
+    el.vibes.append(b);
+  }
   const showTrack = () => [...el.tracks.children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.track === s.track)));
   el.vol.value = s.vol;
   el.vol.addEventListener('input', () => { s.vol = +el.vol.value; setVol(); save(); });
@@ -286,7 +348,6 @@ body.pip #controls .btn { padding: 8px; font-size: 13px; }
   document.addEventListener('pointerdown', unlock);
 
   /* ---------- Float (Document Picture-in-Picture: desktop Chrome and Edge) ---------- */
-  let pip = null;
   if (!('documentPictureInPicture' in window)) show(el.float, false);
   el.float.addEventListener('click', async () => {
     if (pip) { pip.close(); return; }
@@ -294,10 +355,10 @@ body.pip #controls .btn { padding: 8px; font-size: 13px; }
     const d = pip.document;
     document.head.querySelectorAll('style, link[rel="stylesheet"]').forEach(n => d.head.append(n.cloneNode(true)));
     d.documentElement.lang = 'en'; d.title = 'Focus'; d.body.className = 'pip';
-    d.body.append(el.panel);
+    d.body.append(el.panel); applyVibe(); startLoop();
     d.addEventListener('keydown', onKey); d.addEventListener('pointerdown', unlock);
     set(el.float, 'Dock'); show(el.floating, true);
-    pip.addEventListener('pagehide', () => { el.app.insertBefore(el.panel, el.plan); set(el.float, 'Float'); show(el.floating, false); pip = null; });
+    pip.addEventListener('pagehide', () => { el.app.insertBefore(el.panel, el.live); set(el.float, 'Float'); show(el.floating, false); pip = null; applyVibe(); startLoop(); });
   });
   el.dock.addEventListener('click', () => pip && pip.close());
 
@@ -307,7 +368,7 @@ body.pip #controls .btn { padding: 8px; font-size: 13px; }
     const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 100)'], { type: 'text/javascript' })));
     w.onmessage = tick;
   } catch (e) { setInterval(tick, 100); }
-  showTrack(); render(); save();
+  showTrack(); render(); applyVibe(); startLoop(); save();
 })();
 </script>
 </body>
