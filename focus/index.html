@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HoverTime Focus: a solo work timer</title>
+<meta name="description" content="A quiet solo timer for 30, 45, or 60 minute work blocks. It tells you when to wrap up, then helps you leave yourself a note for next time.">
+<link rel="canonical" href="https://coachkarle.github.io/hovertime/focus/">
+<script data-goatcounter="https://coachkarle.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23b5f2ea'/%3E%3Cstop offset='1' stop-color='%235fcfc6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='26' y='2' width='12' height='7' rx='3' fill='%230f3a40'/%3E%3Crect x='30' y='7' width='4' height='5' fill='%230f3a40'/%3E%3Ccircle cx='32' cy='36' r='26' fill='url(%23g)' stroke='%230f3a40' stroke-width='3'/%3E%3Cpath d='M32 20v16l11 7' stroke='%230f3a40' stroke-width='5.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0c1c24; --panel: #14384a; --btn: #1d4f63; --ink: #ffffff; --soft: #bcd6dc;
+  --primary: #bdeee8; --on-primary: #0c1c24; --line: #3b8791;
+  --focus: #5fd0c6; --wrap: #f6c667; --note: #ff9d7e;
+  --tone: var(--focus);
+  --font: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 500 16px/1.4 var(--font); }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+main { max-width: 480px; margin: 0 auto; padding: 24px 16px; }
+.top { display: flex; align-items: baseline; justify-content: space-between; margin: 0 4px 12px; }
+h1 { font-size: 18px; font-weight: 800; margin: 0; }
+h1 span { font-weight: 500; color: var(--soft); }
+.panel { background: var(--panel); border-radius: 16px; border-top: 3px solid var(--tone); padding: 18px; display: flex; flex-direction: column; gap: 14px; transition: border-color .8s; }
+.panel[data-phase=wrap] { --tone: var(--wrap); }
+.panel[data-phase=note], .panel[data-phase=over] { --tone: var(--note); }
+
+.btn { border: 0; border-radius: 10px; background: var(--btn); padding: 10px 14px; font-weight: 700; cursor: pointer; }
+.btn:hover { filter: brightness(1.12); }
+.btn.primary { background: var(--primary); color: var(--on-primary); flex: 1 1 auto; }
+.btn.small { padding: 6px 12px; font-size: 14px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.lengths .btn { flex: 1; padding: 12px 0; font-size: 18px; }
+.lengths .btn small { font-size: 13px; font-weight: 600; }
+.btn[aria-pressed=true] { background: var(--primary); color: var(--on-primary); }
+
+.head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }
+.head p { margin: 0; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clock { position: relative; text-align: center; padding: 20px 10px 16px; }
+.clock svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.clock rect { x: 3px; y: 3px; width: calc(100% - 6px); height: calc(100% - 6px); rx: 18px; fill: none; stroke-width: 6; stroke: var(--btn); }
+.clock rect.arc { stroke: var(--tone); transition: stroke .8s; }
+.digits { font-size: 84px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sub { color: var(--soft); font-size: 14px; margin-top: 6px; min-height: 20px; }
+.cue { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bg); border-left: 4px solid var(--tone); }
+.cue b { display: block; }
+.pickup { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bg); border-left: 4px solid var(--focus); display: flex; gap: 10px; align-items: flex-start; }
+.pickup div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pickup small, label.field { color: var(--soft); font-size: 14px; }
+.pickup small { display: block; }
+.x { background: none; border: 0; color: var(--soft); cursor: pointer; font-size: 20px; line-height: 1; padding: 4px 8px; border-radius: 6px; }
+label.field { display: block; }
+.field input { display: block; width: 100%; margin-top: 4px; padding: 11px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); font-size: 16px; }
+.field input::placeholder { color: #9dbac1; }
+
+.sound { border-top: 1px solid var(--btn); padding-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.chip { border: 1.5px solid var(--line); background: none; border-radius: 99px; padding: 5px 12px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.chip[aria-pressed=true] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.vol { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--soft); }
+.vol input { flex: 1; accent-color: var(--primary); }
+.floating { text-align: center; color: var(--soft); padding: 40px 0; }
+.foot { text-align: center; font-size: 14px; color: var(--soft); margin-top: 14px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Float: just the time, the cue, and the buttons */
+body.pip { min-height: 0; background: var(--panel); }
+body.pip .panel { border-radius: 0; min-height: 100vh; padding: 10px 12px; gap: 8px; }
+body.pip .sound { display: none; }
+body.pip .clock { padding: 12px 8px 8px; }
+body.pip .digits { font-size: clamp(40px, 17vw, 110px); }
+body.pip .sub { margin-top: 2px; }
+body.pip .cue, body.pip .pickup { padding: 6px 10px; font-size: 14px; }
+body.pip .btn { padding: 8px 10px; font-size: 14px; }
+body.pip .field input { padding: 7px 10px; }
+body.pip .sub:empty, body.pip #cueText { display: none; }
+body.pip #controls { gap: 6px; }
+body.pip #controls .btn { padding: 8px; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main id="app">
+  <div class="top"><h1>HoverTime <span>Focus</span></h1></div>
+  <p class="floating" id="floating" hidden>Your timer is floating.<br><br><button class="btn" id="dock" type="button">Bring it back</button></p>
+  <section class="panel" id="panel" data-phase="setup" aria-label="Focus timer">
+    <div class="head"><p id="heading">Choose a work block</p><button class="btn small" id="float" type="button" title="Keep the timer in a small window on top of your other work">Float</button></div>
+
+    <div class="row lengths" id="lengths" role="group" aria-label="Block length">
+      <button class="btn" type="button" data-min="30">30 <small>min</small></button>
+      <button class="btn" type="button" data-min="45">45 <small>min</small></button>
+      <button class="btn" type="button" data-min="60">60 <small>min</small></button>
+    </div>
+
+    <div class="clock" id="clock" hidden>
+      <svg aria-hidden="true"><rect/><rect class="arc" id="arc" pathLength="100" stroke-dasharray="100 100"/></svg>
+      <div class="digits" id="digits" role="timer"></div>
+      <div class="sub" id="sub"></div>
+    </div>
+
+    <p class="cue" id="cue" hidden><b id="cueTitle"></b><span id="cueText"></span></p>
+    <div class="pickup" id="pickup" hidden><div><small>Pick up here</small><span id="pickupText"></span></div><button class="x" id="pickupX" type="button" aria-label="Clear this note" title="Clear this note">×</button></div>
+    <label class="field" id="taskField">What are you working on? (optional)<input id="task" type="text" maxlength="120" autocomplete="off"></label>
+    <label class="field" id="noteField" hidden>Next, I’ll…<input id="note" type="text" maxlength="240" autocomplete="off" placeholder="the very next step"></label>
+
+    <div class="row" id="controls">
+      <button class="btn primary" id="main" type="button">Start</button>
+      <button class="btn" id="second" type="button" hidden></button>
+      <button class="btn" id="third" type="button" hidden></button>
+    </div>
+
+    <div class="sound">
+      <div class="row" id="tracks" role="group" aria-label="Music"></div>
+      <label class="vol">Volume <input id="vol" type="range" min="0" max="1" step="0.01"></label>
+    </div>
+  </section>
+  <p class="foot" id="plan"></p>
+  <div class="sr" id="live" role="status"></div>
+</main>
+<script src="engine.js"></script>
+<script>
+'use strict';
+(() => {
+  /* ---------- the plan for each block: minutes left at "wrap up", and the break that follows ---------- */
+  const PLAN = { 30: { wrap: 5, rest: 5 }, 45: { wrap: 7, rest: 10 }, 60: { wrap: 10, rest: 10 } };
+  const NOTE_MIN = 2, MIN = 60000, STEP = 5 * MIN;
+  // Look elements up once: after Float moves the panel, getElementById can't find them.
+  const el = {}; document.querySelectorAll('[id]').forEach(n => { el[n.id] = n; });
+  const lengthBtns = [...el.lengths.children];
+
+  /* ---------- state: wall-clock times, saved on this device, so a reload or a sleeping laptop can't lose a block ---------- */
+  const KEY = 'ht-focus';
+  const s = { mode: 'setup', min: 45, total: 0, endAt: 0, left: 0, running: false, task: '', pickup: '', note: '', track: '', vol: 0.6 };
+  try { Object.assign(s, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+  if (!PLAN[s.min]) s.min = 45;
+  if (s.mode !== 'setup' && s.running && Date.now() - s.endAt > 60 * MIN) toSetup();     // left over from an earlier day
+  if (s.mode !== 'setup' && !s.running && !(s.left > 0)) toSetup();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
+
+  // Past the end, `remaining` goes negative: that is the quiet count-up.
+  const remaining = () => (s.running ? s.endAt - Date.now() : s.left);
+  function phase() {
+    if (s.mode === 'setup') return 'setup';
+    const r = remaining();
+    if (s.mode === 'break') return r > 0 ? 'break' : 'breakover';
+    return r <= 0 ? 'over' : r <= NOTE_MIN * MIN ? 'note' : r <= PLAN[s.min].wrap * MIN ? 'wrap' : 'focus';
+  }
+
+  function toSetup() {
+    leaveBlock();
+    Object.assign(s, { mode: 'setup', running: false, note: '', left: 0 });
+  }
+  function leaveBlock() { if (s.mode === 'block') { s.pickup = s.note.trim(); s.note = ''; } }   // the note becomes "Pick up here"
+  function begin(mode, min) { Object.assign(s, { mode, total: min * MIN, endAt: Date.now() + min * MIN, running: true, left: 0 }); }
+
+  const act = {
+    start() {                                             // from setup, or straight into another block
+      if (s.mode !== 'setup') toSetup();
+      begin('block', s.min);
+    },
+    pause() { if (s.running) { s.left = remaining(); s.running = false; } else { s.endAt = Date.now() + s.left; s.running = true; } },
+    more() {                                              // the wrap-up and note cues come around again if this moves back past them
+      const r = Math.max(0, remaining()) + STEP;
+      s.total = Math.max(r, s.total + STEP);
+      if (s.running) s.endAt = Date.now() + r; else s.left = r;
+    },
+    end() { s.endAt = Date.now(); s.running = true; if (!s.note) s.note = s.pickup; },   // stopped early: keep the old note unless it's changed
+    rest() { leaveBlock(); begin('break', PLAN[s.min].rest); },
+    done() { toSetup(); },
+  };
+
+  /* ---------- sound: the HoverTime engine's parts, without its 1-minute chime and 10-second ticks ---------- */
+  const TRACKS = [['', 'Music off'], ['lofi', 'Lo-fi'], ['airy', 'Airy'], ['deepspace', 'Deep space'], ['orbit', 'Orbit']];
+  let ctx = null, chain, lib, player;
+  function unlock() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      ctx = new AC({ latencyHint: 'playback' });
+      chain = AudioEngine.createMasterChain(ctx); lib = SynthLib.create(ctx);
+      player = AudioEngine.createPlayer(ctx, chain.musicIn, lib, (Math.random() * 2 ** 32) >>> 0);
+      setVol();
+    }
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  }
+  function setVol() { if (ctx) chain.volume.gain.setTargetAtTime(s.vol ** 2 * 1.25, ctx.currentTime, 0.03); }
+  function music() {                                      // music plays only while a block is counting down
+    if (!ctx || ctx.state !== 'running') return;
+    const want = s.track && s.mode === 'block' && s.running && remaining() > 0 ? s.track : null;
+    if (player.current !== want) { if (want) player.start(want); else player.stop(1.5); }
+    player.tick(document.hidden ? 2.5 : 0.5);
+  }
+  function chime(p) {
+    if (!ctx || ctx.state !== 'running') return;
+    const t = ctx.currentTime + 0.05, key = s.track ? Tracks.byId[s.track].tonic : 72, out = chain.cueIn, d = chain.duck.gain;
+    d.cancelScheduledValues(t); d.setTargetAtTime(0.4, t, 0.03); d.setTargetAtTime(1, t + 1.6, 0.4);
+    if (p === 'wrap') { AudioEngine.cueChime(lib, out, t, key); AudioEngine.cueChime(lib, out, t + 0.35, key + 7); }   // rising: there's still time
+    if (p === 'note') AudioEngine.cueSwitch(lib, out, t, key);                                                         // falling: set it down
+    if (p === 'over') AudioEngine.cueFinale(lib, out, t, key);
+    if (p === 'breakover') { AudioEngine.cueChime(lib, out, t, key + 7); AudioEngine.cueChime(lib, out, t + 0.35, key); }
+  }
+
+  /* ---------- screen ---------- */
+  const COPY = {
+    wrap: ['Start wrapping up', 'Finish this piece. Don’t start a new one.'],
+    note: ['Leave yourself a note', 'Where did you stop, and what comes next?'],
+    over: ['Time’s up', 'Finish your thought, then take a break.'],
+    breakover: ['Break’s over', 'Ready when you are.'],
+  };
+  const clockTime = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const set = (n, text) => { if (n.textContent !== text) n.textContent = text; };
+  const show = (n, on) => { n.hidden = !on; };
+  let last = null, buttons = [];
+
+  function render() {
+    const p = phase(), r = remaining(), up = p === 'over' || p === 'breakover', plan = PLAN[s.min];
+    el.panel.dataset.phase = p;
+    const setup = p === 'setup', block = s.mode === 'block';
+    show(el.lengths, setup); show(el.taskField, setup); show(el.clock, !setup);
+    lengthBtns.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.min === s.min)));
+    set(el.heading, setup ? 'Choose a work block' : s.mode === 'break' ? 'Break' : s.task.trim() || 'Focus');
+
+    if (!setup) {
+      set(el.digits, up ? '+' + TimerCore.format(Math.floor(-r / 1000) * 1000) : TimerCore.format(r));
+      set(el.sub, up ? '' : s.running ? (s.mode === 'break' ? 'Back at ' : 'Ends at ') + clockTime(s.endAt) + (ctx ? '' : ' · Click anywhere for sound') : 'Paused');
+      el.arc.style.strokeDashoffset = up ? 0 : 100 * (1 - r / s.total);
+    }
+    const c = COPY[p]; show(el.cue, !!c);
+    if (c) { set(el.cueTitle, c[0]); set(el.cueText, c[1]); }
+    show(el.pickup, !!s.pickup && (setup || p === 'focus' || s.mode === 'break'));
+    set(el.pickupText, s.pickup);
+    show(el.noteField, p === 'note' || p === 'over');
+    if (el.note.value !== s.note) el.note.value = s.note;
+
+    buttons = setup ? [['Start', act.start]]
+      : p === 'over' ? [[`${plan.rest}-minute break`, act.rest], ['Another block', act.start], ['Done', act.done]]
+      : p === 'breakover' ? [['Start next block', act.start], ['Done', act.done]]
+      : block ? [[s.running ? 'Pause' : 'Resume', act.pause], ['+5 min', act.more], ['End block', act.end]]
+      : [[s.running ? 'Pause' : 'Resume', act.pause], ['+5 min', act.more], ['Skip break', act.done]];
+    [el.main, el.second, el.third].forEach((b, i) => { show(b, !!buttons[i]); if (buttons[i]) set(b, buttons[i][0]); });
+    set(el.plan, setup ? `Wrap-up cue with ${plan.wrap} minutes left, then a note reminder at ${NOTE_MIN} minutes.` : '');
+    document.title = setup ? 'HoverTime Focus: a solo work timer' : (up || p === 'wrap' || p === 'note' ? COPY[p][0] + ' · ' : '') + el.digits.textContent;
+
+    if (last !== null && p !== last) {
+      if (c) { set(el.live, c.join('. ')); if (s.running) chime(p); } else set(el.live, '');
+      if (p === 'over' || p === 'break' || p === 'breakover') save();
+    }
+    last = p;
+  }
+
+  function run(f) {
+    unlock();
+    f();
+    save(); render(); music();
+  }
+
+  [el.main, el.second, el.third].forEach((b, i) => b.addEventListener('click', () => run(buttons[i][1])));
+  lengthBtns.forEach(b => b.addEventListener('click', () => { s.min = +b.dataset.min; save(); render(); }));
+  el.task.value = s.task;
+  el.task.addEventListener('input', () => { s.task = el.task.value; save(); });
+  el.task.addEventListener('keydown', e => { if (e.key === 'Enter') run(act.start); });
+  el.note.addEventListener('input', () => { s.note = el.note.value; save(); });
+  el.pickupX.addEventListener('click', () => { s.pickup = ''; save(); render(); });
+
+  for (const [id, name] of TRACKS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = name; b.dataset.track = id;
+    b.addEventListener('click', () => { s.track = id; unlock(); save(); showTrack(); music(); });
+    el.tracks.append(b);
+  }
+  const showTrack = () => [...el.tracks.children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.track === s.track)));
+  el.vol.value = s.vol;
+  el.vol.addEventListener('input', () => { s.vol = +el.vol.value; setVol(); save(); });
+
+  function onKey(e) {                                     // Space = the main button, unless you're typing or on another control
+    if (e.code !== 'Space' || e.repeat || e.target.closest('input, button')) return;
+    e.preventDefault(); run(buttons[0][1]);
+  }
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('pointerdown', unlock);
+
+  /* ---------- Float (Document Picture-in-Picture: desktop Chrome and Edge) ---------- */
+  let pip = null;
+  if (!('documentPictureInPicture' in window)) show(el.float, false);
+  el.float.addEventListener('click', async () => {
+    if (pip) { pip.close(); return; }
+    try { pip = await documentPictureInPicture.requestWindow({ width: 340, height: 340 }); } catch (e) { return; }
+    const d = pip.document;
+    document.head.querySelectorAll('style, link[rel="stylesheet"]').forEach(n => d.head.append(n.cloneNode(true)));
+    d.documentElement.lang = 'en'; d.title = 'Focus'; d.body.className = 'pip';
+    d.body.append(el.panel);
+    d.addEventListener('keydown', onKey); d.addEventListener('pointerdown', unlock);
+    set(el.float, 'Dock'); show(el.floating, true);
+    pip.addEventListener('pagehide', () => { el.app.insertBefore(el.panel, el.plan); set(el.float, 'Float'); show(el.floating, false); pip = null; });
+  });
+  el.dock.addEventListener('click', () => pip && pip.close());
+
+  /* ---------- ticker: a Web Worker, so a hidden tab stays on time ---------- */
+  const tick = () => { render(); music(); };
+  try {
+    const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 100)'], { type: 'text/javascript' })));
+    w.onmessage = tick;
+  } catch (e) { setInterval(tick, 100); }
+  showTrack(); render(); save();
+})();
+</script>
+</body>
+</html>
