@@ -28,6 +28,7 @@ main { max-width: 480px; margin: 0 auto; padding: 24px 16px; }
 .top { display: flex; align-items: baseline; justify-content: space-between; margin: 0 4px 12px; }
 h1 { font-size: 18px; font-weight: 800; margin: 0; }
 h1 span { font-weight: 500; color: var(--soft); }
+.top a { color: var(--soft); font-size: 14px; }
 .panel { background: var(--panel); border-radius: 16px; border-top: 3px solid var(--tone); padding: 18px; display: flex; flex-direction: column; gap: 14px; transition: border-color .8s; }
 .panel[data-phase=wrap] { --tone: var(--wrap); }
 .panel[data-phase=note], .panel[data-phase=over] { --tone: var(--note); }
@@ -87,7 +88,7 @@ body.pip #controls .btn { padding: 8px; font-size: 13px; }
 </head>
 <body>
 <main id="app">
-  <div class="top"><h1>HoverTime <span>Focus</span></h1></div>
+  <div class="top"><h1>HoverTime <span>Focus</span></h1><a href="../">Classroom timer</a></div>
   <p class="floating" id="floating" hidden>Your timer is floating.<br><br><button class="btn" id="dock" type="button">Bring it back</button></p>
   <section class="panel" id="panel" data-phase="setup" aria-label="Focus timer">
     <div class="head"><p id="heading">Choose a work block</p><button class="btn small" id="float" type="button" title="Keep the timer in a small window on top of your other work">Float</button></div>

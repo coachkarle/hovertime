@@ -742,6 +742,8 @@ html[data-theme="rain"] .brand-tag { font-family: var(--rn-font); font-weight: 4
 .site-foot a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
 .site-foot a:hover { opacity: 1; text-decoration-thickness: 2px; }
 #app.view-facil .site-foot { display: none; }
+.site-foot .focus-link { display: inline-block; margin-top: 8px; padding: 4px 12px; border: 1px solid currentColor; border-radius: 99px; text-decoration: none; }
+.site-foot .focus-link:hover { text-decoration: underline; }
 /* "About HoverTime": a quiet collapsed FAQ under the credit line (the text is in the page for search engines either way) */
 .site-faq { width: 100%; max-width: 480px; margin: 0 0 16px; color: var(--bg-ink); font-size: 12px; letter-spacing: .2px; }
 .site-faq summary {
@@ -1830,7 +1832,8 @@ html.touch .page-grip { display: none !important; }
     </div>
   </section>
   <div class="facil-split" id="facilSplit" role="separator" aria-orientation="vertical" aria-label="Resize the panels (arrow keys; double-click to reset)" tabindex="0"></div>
-  <footer class="site-foot">Made by Karle Delo · <a href="https://linktr.ee/coachkarle" target="_blank" rel="noopener">@coachkarle</a></footer>
+  <footer class="site-foot">Made by Karle Delo · <a href="https://linktr.ee/coachkarle" target="_blank" rel="noopener">@coachkarle</a>
+    <div><a class="focus-link" href="focus/" target="_blank" rel="noopener" title="A quiet timer for your own work blocks">Working solo? Try Focus</a></div></footer>
   <details class="site-faq">
     <summary>About HoverTime</summary>
     <div class="faq-body">

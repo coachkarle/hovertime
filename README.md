@@ -21,7 +21,7 @@ HoverTime is a free classroom and workshop timer that floats over your slides. I
 
 ## Focus: a solo work timer
 
-A separate page for your own work blocks: **[coachkarle.github.io/hovertime/focus](https://coachkarle.github.io/hovertime/focus/)**. The main timer doesn't link to it, so bookmark it.
+A separate page for your own work blocks: **[coachkarle.github.io/hovertime/focus](https://coachkarle.github.io/hovertime/focus/)**. There's a small link to it at the bottom of the main page.
 
 - **Blocks:** 30, 45, or 60 minutes.
 - **Wrap up:** a rising chime with 5, 7, or 10 minutes left.
