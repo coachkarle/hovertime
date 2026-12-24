@@ -95,7 +95,7 @@ Each song was audited for being "sleepy and repetitive" and fixed with small, ch
 
 1. **Sections every 8 bars.** An 8-bar intro, then layers come and go: melody on or off, a shaker or light 16th hats in some sections, a breakdown now and then.
 2. **Call and answer melodies.** On even bars, a 4–5 note phrase from `H.phrase` over `H.fit(scale, chord)`. On odd bars, a 2–3 note answer that lands on a chord tone.
-3. **Returning tunes get a twist.** Count how often each section has played. On a repeat, sometimes lift the second half an octave, end a long note on a neighboring chord tone, or change the chip pulse width.
+3. **Returning tunes get a twist.** Count how often each section has played. On a repeat, sometimes lift the second half an octave, end a long note on a neighboring chord tone, or change the chip pulse width. Upbeat has written tunes and a planned form (search `const FORM`): copy that pattern for the other calm songs, whose riffs are still improvised.
 4. **Transitions.**
    - A snare fill rising across the last 4 sixteenths of a section.
    - A soft crash when a new section starts.

@@ -2795,7 +2795,8 @@ const Tracks = (() => {
   /* =========================================================
      TRACK 4: UPBEAT (112 BPM, Bb, warm chill-house / nu-disco)
      four-on-the-floor soft kick, offbeat hats, funky bass,
-     pumping chord stabs, sparse echoing lead
+     pumping chord stabs, and three written 8-bar tunes on an echoing
+     glass lead that return with small twists (see TUNES and FORM)
      ========================================================= */
   const upbeat = {
     id: 'upbeat', name: 'Upbeat', bpm: 112, tonic: 70, trim: 2.8,
@@ -2845,10 +2846,29 @@ const Tracks = (() => {
         [[2, 2], [7, 2], [10, 1], [11, 2]],
       ];
       const HATS16 = [[0, 0, 1, 0, 0, 0, 1, 0], [1, 0, 1, 0, 1, 0, 1, 1], [0, 1, 0, 0, 0, 1, 0, 1], [0, 0, 0, 0, 0, 0, 0, 0]];
-      const SCALE = [70, 72, 74, 77, 79, 82, 84, 86];   // Bb major pentatonic
-      let bankIdx = 0, prevV = null, cur = Gm9, bp = 0, sp = 0, hv = 0, breakdown = 0, noStabs = 0, leadRest = 4, history = [];
-      let hook = null, shaker = false, fillBar = -1, crashNext = false;   // hook: one short motif per 8-bar section, repeated so it sticks
-      const snap = (m, sc) => sc.reduce((a, n) => Math.abs(n - m) < Math.abs(a - m) ? n : a, sc[0]);
+      let bankIdx = 2, prevV = null, cur = Gm9, bp = 0, sp = 0, hv = 0, breakdown = 0, noStabs = 0;
+      let shaker = false, fillBar = -1, crashNext = false;
+      /* Three original 8-bar tunes, one bar per row: [16th step, MIDI note]. Each is written over its own chords.
+         A is the hook (a rising call, a falling answer), B climbs in off-beat steps, C is high and spare. */
+      const TUNES = {
+        A: { bank: 2, notes: [                                                     // Gm9 Eb9 Bb9 F13
+          [[0, 74], [3, 77], [6, 79], [10, 77], [12, 74]], [[0, 79], [3, 77], [6, 74], [10, 70]],
+          [[0, 74], [3, 77], [6, 79], [10, 82]],           [[0, 81], [3, 79], [6, 77], [10, 72]],
+          [[0, 74], [3, 77], [6, 79], [10, 77], [12, 74]], [[0, 79], [3, 77], [6, 74], [10, 70]],
+          [[0, 74], [3, 77], [6, 82], [10, 84], [12, 82]], [[0, 81], [4, 79], [8, 77]]] },
+        B: { bank: 1, notes: [                                                     // Eb9 Dm7 Gm9 F6/9
+          [[2, 70], [4, 74], [6, 77], [8, 79]],            [[0, 77], [3, 74], [6, 72]],
+          [[2, 70], [4, 74], [6, 79], [8, 82]],            [[0, 81], [3, 79], [6, 77], [10, 79]],
+          [[2, 70], [4, 74], [6, 77], [8, 79], [12, 82]],  [[0, 81], [3, 77], [6, 74], [10, 77]],
+          [[0, 79], [3, 77], [6, 74], [8, 70], [12, 74]],  [[0, 72], [3, 74], [6, 77]]] },
+        C: { bank: 0, notes: [                                                     // Gm9 Cm9 F13 Bb9
+          [[0, 82], [3, 79], [8, 77], [10, 79]],           [[0, 79], [3, 75], [8, 74], [10, 75]],
+          [[0, 81], [3, 77], [8, 74], [10, 72]],           [[0, 74], [3, 77], [8, 82]],
+          [[0, 82], [3, 79], [8, 77], [10, 79]],           [[0, 79], [3, 75], [8, 74], [10, 72]],
+          [[0, 81], [3, 84], [8, 81], [10, 77]],           [[0, 82]]] },
+      };
+      const FORM = [null, 'A', 'B', 'A', 'break', 'C', 'A', 'B'];                    // 8 bars each; 'break' = groove, then a breakdown that drops into the next tune
+      let part = null, secBar = -1, twist = 0;
       function riser(t, dur) {                            // filtered noise sweeping up out of a breakdown
         const src = ctx.createBufferSource(); src.buffer = L.noise('white', 4); src.loop = true;
         const bpf = L.filter('bandpass', 500, 1.3), g = L.gain(0);
@@ -2860,26 +2880,29 @@ const Tracks = (() => {
 
       function onBar(bar, t) {
         if (breakdown > 0) breakdown--; if (noStabs > 0) noStabs--;   // count down first, so a rest set below lasts its full length in step() too
-        if (bar % 8 === 0) {                              // sections: a hook in most, a shaker in some
-          hook = bar >= 8 && H.chance(hook ? 0.6 : 0.8) ? { pos: H.pick([[0, 2, 6, 8, 10], [2, 4, 6, 10], [0, 3, 6, 10, 12], [2, 6, 7, 10]]), notes: null } : null;
-          shaker = bar >= 8 && H.chance(0.45);
+        const b8 = bar % 8;
+        if (b8 === 0 || secBar < 0) {                      // a new section (or joining mid-song)
+          const sec = Math.floor(bar / 8), loop = Math.floor(sec / FORM.length);
+          part = FORM[sec % FORM.length];
+          if (sec && !part) part = 'break';                // the plain intro is only for the start
+          if (loop && (part === 'B' || part === 'C')) part = H.pick(['B', 'C']);
+          bankIdx = TUNES[part] ? TUNES[part].bank : part ? H.pick([0, 1, 2]) : 2;
+          twist = loop ? H.pick([0, 1, 2]) : part === 'A' && sec === 3 ? 1 : part === 'A' && sec === 6 ? 2 : 0;   // a returning tune: a soft octave above, or a lifted ending
+          shaker = sec > 0 && H.chance(0.5); secBar = bar;
         }
-        if (bar % 8 === 7) fillBar = H.chance(0.55) ? bar : -1;
-        if (bar % 8 === 0 && bar > 0) {
-          if (H.chance(0.45)) bankIdx = H.pick([0, 1, 2].filter(b => b !== bankIdx));
-          if (H.chance(0.15)) {                             // 4-bar breakdown: no kick, pads open up
-            breakdown = 4;
-            pLP.frequency.cancelScheduledValues(t); pLP.frequency.setValueAtTime(900, t);
-            pLP.frequency.linearRampToValueAtTime(3000, t + 64 * s16);
-            pLP.frequency.setTargetAtTime(2200, t + 64 * s16, 0.4);
-          } else if (H.chance(0.2)) noStabs = 4;
+        if (part === 'break' && b8 === 4) {                  // 4-bar breakdown: no kick, pads open up, and the next tune lands on the drop
+          breakdown = 4;
+          pLP.frequency.cancelScheduledValues(t); pLP.frequency.setValueAtTime(900, t);
+          pLP.frequency.linearRampToValueAtTime(3000, t + 64 * s16);
+          pLP.frequency.setTargetAtTime(2200, t + 64 * s16, 0.4);
         }
+        if (b8 === 7) fillBar = part !== 'break' && H.chance(0.7) ? bar : -1;
         if (bar % 4 === 0) {
           bp = Math.floor(R() * BASS.length); hv = Math.floor(R() * HATS16.length);
           let n; do { n = Math.floor(R() * STABS.length); } while (n === sp); sp = n;
         }
         cur = BANKS[bankIdx][bar % 4];
-        if (cur === Cm9 && H.chance(0.2)) cur = Eb9;
+        if (cur === Cm9 && !TUNES[part] && H.chance(0.2)) cur = Eb9;
         const v = H.voiceLead(cur.v, prevV, 55, 76); prevV = v;
         v.forEach(m => L.pad(pads, m, t, 16 * s16, breakdown ? 0.04 : 0.026, { attack: breakdown ? 1.2 : 0.25, release: 0.8, detune: 9, bright: 4 }));
         if (!noStabs && !breakdown) {
@@ -2894,31 +2917,12 @@ const Tracks = (() => {
             L.bass(bassBus, cur.b + iv, t + off * s16 + sw(off) + 0.004, len * s16 * 0.85, off === 0 ? 0.95 : H.rr(0.65, 0.85), { saw: 0.55, lp: 900, level: 0.3 }));
         }
         if (breakdown === 1) { riser(t, 16 * s16); crashNext = true; }   // build out of the breakdown, crash on the drop
-        if (hook && !breakdown) {
-          const sc = H.fit(SCALE, [...cur.v, cur.b]);
-          if (!hook.notes) hook.notes = H.phrase(sc, hook.pos.length, Math.min(sc.length - 1, 1 + Math.floor(R() * 4)), history);
-          if (bar % 2 === 0) {                            // the hook, fitted to this bar's chord; the last pair of bars changes its ending
-            hook.notes.forEach((m, k) => {
-              const nn = bar % 8 === 6 && k === hook.notes.length - 1 ? snap(m + 3, sc) : snap(m, sc);
-              L.mallet(lead, 'glass', nn, t + hook.pos[k] * s16 + sw(hook.pos[k]) + hum(4), H.rr(0.5, 0.62), { level: 0.06, tau: 0.5 });
-            });
-          } else if (H.chance(0.5)) {                     // a short answer
-            const land = H.pick(sc.filter(n => cur.v.some(c => (c - n) % 12 === 0)).concat(sc[2]));
-            [[4, snap(hook.notes[hook.notes.length - 1] - 2, sc)], [6, land]].forEach(([p, m]) => L.mallet(lead, 'glass', m, t + p * s16 + sw(p) + hum(4), H.rr(0.42, 0.52), { level: 0.06, tau: 0.5 }));
-          }
-        }
-        leadRest--;
-        if (!hook && leadRest <= 0 && H.chance(0.3 + 0.2 * Math.sin(2 * Math.PI * bar / 7))) {
-          const sc = H.fit(SCALE, [...cur.v, cur.b]);
-          const notes = H.phrase(sc, 3 + Math.floor(R() * 3), Math.min(sc.length - 1, 1 + Math.floor(R() * 4)), history);
-          let pos = H.pick([2, 3, 6]);
-          notes.forEach(m => {
-            if (pos > 15) return;
-            L.mallet(lead, 'glass', m, t + pos * s16 + sw(pos) + hum(4), H.rr(0.45, 0.6), { level: 0.054, tau: 0.5 });
-            pos += H.pick([1, 2, 2, 3]);
-          });
-          leadRest = 3 + Math.floor(R() * 3);
-        }
+        if (TUNES[part]) TUNES[part].notes[b8].forEach(([p, m], k, row) => {
+          const gap = (row[k + 1] ? row[k + 1][0] : 16) - p, up = twist === 2 && b8 >= 6 && m + 12 <= 94 ? 12 : 0;   // long notes ring longer
+          const at = t + p * s16 + sw(p) + hum(4), vel = p % 4 === 0 ? H.rr(0.6, 0.68) : H.rr(0.5, 0.58);
+          L.mallet(lead, 'glass', m + up, at, vel, { level: 0.068, tau: 0.35 + Math.min(gap, 8) * 0.05 });
+          if (twist === 1) L.mallet(lead, 'glass', m + 12, at, vel * 0.45, { level: 0.068, tau: 0.35 });
+        });
       }
 
       return {
