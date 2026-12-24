@@ -462,10 +462,12 @@ const Themes = (() => {
   }
 
   /* =========================================================
-     RENDERER: Sand Timer. The top bulb drains, a thin stream falls, the bottom pile grows, all from
-     drainShare. ±1 eases the sand back up or down.
-     Fine grains ride the timer's own clock, so pausing freezes them mid-air. Final 10 s: the stream
-     keeps flowing and the glass turns urgent. At zero: a half-turn flip (a crossfade with reduced motion).
+     RENDERER: Sand Timer. Every grain is simulated: drainShare decides how many have passed the neck, and
+     gravity decides where they go (a crater opens on top, a cone builds and slides below).
+     Any moment can also be built directly (build), so ±1, reset, a sleeping tab and reduced motion stay exact.
+     The sim steps on the timer's own clock, so pausing freezes grains mid-air. Final 10 s: the glass turns
+     urgent. At zero: a half turn, and the sand thumps down (a crossfade with reduced motion).
+     Minimized Float keeps the plain drawing (paint): grains don't read at that size.
      ========================================================= */
   /** match a canvas's backing store to its CSS size (null while it's hidden) */
   function fitCanvas(cv, win) {
@@ -476,37 +478,19 @@ const Themes = (() => {
   }
   function SandRenderer() {
     const main = $('sandGlass'), mini = $('miniSand');
-    const EDGE = 0.15, U_FULL = 0.13, NR = 0.06;   // share kept for the last 10 s · air gap above full sand · neck ratio
-    // bulb half-width, u = 0 at the cap → 1 at the neck: a round bulb that pinches into a short neck
-    const ell = u => Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.3) / 0.72, 2))), E55 = ell(0.55);
-    const shape = u => NR + (1 - NR) * (u <= 0.55 ? ell(u) : E55 * Math.pow((1 - u) / 0.45, 0.7));
+    const EDGE = 0.15, U_FULL = 0.13, NR = 0.05;   // share kept for the last 10 s · air gap above full sand · neck ratio
+    // bulb half-width, u = 0 at the cap → 1 at the neck: a round bulb that flows into a smooth neck
+    const U0 = 0.26, shape = u => NR + (1 - NR) * (u <= U0 ? Math.sqrt(1 - Math.pow((U0 - u) / 0.6, 2)) : Math.pow(0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, (u - U0) / (1 - U0))), 0.72));
     // levels move linearly with the shared timeline, so k/n of the time is exactly k/n of the sand's height
     // (2 turns always marks the halfway level, and markers read from across a room)
     const topLevel = s => U_FULL + s * (1 - U_FULL);                     // u of the top sand surface
     const pileLevel = s => s * (1 - U_FULL);                             // v (from the bottom cap) of the pile surface
-    let col = null, key = '', miniKey = '', tween = null, kick = false, lastShare = 0, flip = null, flipped = false;
+    let col = null, miniKey = '', flip = null, flipped = false;
 
     function colors() {
       const cs = getComputedStyle(document.documentElement), t = n => cs.getPropertyValue(n).trim();
       return { sand: t('--sand'), shade: t('--sand-shade'), glass: t('--glass'), fill: t('--glass-fill'), mark: t('--mark'), edge: t('--deep'), urgent: t('--urgent') };
     }
-    /** a fine speckle laid over the sand so it reads as particles, one device pixel per speck */
-    function grainPattern(c, dpr) {
-      if (col.grain && col.grainDpr === dpr) return col.grain;
-      const tile = document.createElement('canvas'), n = 64; tile.width = tile.height = n;
-      const g = tile.getContext('2d');
-      for (let i = 0; i < 520; i++) {
-        const light = i % 3 === 0;
-        g.fillStyle = light ? 'rgba(255,255,255,.28)' : col.shade;
-        g.globalAlpha = light ? 1 : 0.55;
-        g.fillRect(Math.floor(Math.random() * n), Math.floor(Math.random() * n), 1, 1);
-      }
-      const pat = c.createPattern(tile, 'repeat');
-      if (pat.setTransform) pat.setTransform(new DOMMatrix().scale(1 / dpr));
-      col.grain = pat; col.grainDpr = dpr;
-      return pat;
-    }
-    const hash = n => { let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
     function geo(W, H, pad) {
       const h = H - 2 * pad, w = Math.min(W - 2 * pad, h * 0.6), cx = W / 2, top = (H - h) / 2;
       const cap = Math.max(3, h * 0.045), bh = (h - 2 * cap - 2) / 2, yT = top + cap + 1;
@@ -521,122 +505,271 @@ const Themes = (() => {
       for (let i = S; i >= 0; i--) { const u = i / S; c.lineTo(G.cx + rAt(G, u), G.yT + u * G.bh); }
       c.closePath();
     }
-    const dot = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); };
-    /** st: { s, top, band:{v0,v,m}, dip, stream: 'flow'|'hang'|'line'|'none', phase, grain, marks, urgent, rot, alpha, simple } */
+    /** the plain picture for the minimized Float: flat sand, a small mound, a thin stream */
     function paint(c, G, st) {
       const K = col, X0 = G.cx - G.R - 2, X1 = G.cx + G.R + 2;
-      c.save();
-      c.globalAlpha = st.alpha;
-      if (st.rot) { const cy = (G.top + G.bottom) / 2, k = 1 - 0.14 * Math.sin(st.rot); c.translate(G.cx, cy); c.rotate(st.rot); c.scale(k, k); c.translate(-G.cx, -cy); }   // shrink a touch mid-turn so the caps never clip
       outline(c, G); c.fillStyle = K.fill; c.fill();
       c.save(); outline(c, G); c.clip();
       c.fillStyle = K.sand;
-      if (st.top < 1) {                                    // top sand: surface → neck, with a small dip over the neck while it drains
-        const y = G.yT + st.top * G.bh;
-        c.beginPath(); c.moveTo(X0, y); c.quadraticCurveTo(G.cx, y + 2 * st.dip, X1, y); c.lineTo(X1, G.yN + 1); c.lineTo(X0, G.yN + 1); c.closePath(); c.fill();
-        if (st.grain) { c.fillStyle = st.grain; c.fill(); c.fillStyle = K.sand; }
-      }
-      const b = st.band;
+      if (st.top < 1) { const y = G.yT + st.top * G.bh; c.beginPath(); c.moveTo(X0, y); c.quadraticCurveTo(G.cx, y + 2 * st.dip, X1, y); c.lineTo(X1, G.yN + 1); c.lineTo(X0, G.yN + 1); c.closePath(); c.fill(); }
       let pileTop = G.yB;
-      if (b && b.v > b.v0) {                               // bottom pile: from v0 up to v, with a mound under the stream
-        const y0 = b.v0 > 0 ? G.yB - b.v0 * G.bh : G.yB + G.cap, y = G.yB - b.v * G.bh;
-        pileTop = y - b.m;
-        c.beginPath(); c.moveTo(X0, y0); c.lineTo(X0, y); c.quadraticCurveTo(G.cx, y - 2 * b.m, X1, y); c.lineTo(X1, y0); c.closePath(); c.fill();
-        if (st.grain) { c.fillStyle = st.grain; c.fill(); c.fillStyle = K.sand; }
-        if (!st.simple) {                                  // a soft shade line along the pile's slope
-          c.strokeStyle = K.shade; c.lineWidth = Math.max(1, G.lw * 0.6); c.globalAlpha = st.alpha * 0.5;
-          c.beginPath(); c.moveTo(X0, y + G.lw); c.quadraticCurveTo(G.cx, y - 2 * b.m + G.lw, X1, y + G.lw); c.stroke(); c.globalAlpha = st.alpha;
+      if (st.pile > 0) {
+        const y = G.yB - st.pile * G.bh, m = Math.min(st.pile * 0.5, 0.1); pileTop = y - m;
+        c.beginPath(); c.moveTo(X0, G.yB + G.cap); c.lineTo(X0, y); c.quadraticCurveTo(G.cx, y - 2 * m, X1, y); c.lineTo(X1, G.yB + G.cap); c.closePath(); c.fill();
+      }
+      if (st.stream && pileTop - G.yN > 1) { const sw = Math.max(0.7, G.w * 0.009); c.globalAlpha = 0.45; c.fillRect(G.cx - sw / 2, G.yN, sw, pileTop - G.yN); c.globalAlpha = 1; }
+      c.restore();
+      c.lineJoin = 'round'; outline(c, G); c.strokeStyle = st.urgent ? K.urgent : K.glass; c.lineWidth = G.lw; c.stroke();
+      c.fillStyle = st.urgent ? K.urgent : K.glass;
+      for (const y of [G.top, G.bottom - G.cap]) { c.beginPath(); c.roundRect ? c.roundRect(G.cx - G.w / 2, y, G.w, G.cap, Math.min(G.cap / 2, 6)) : c.rect(G.cx - G.w / 2, y, G.w, G.cap); c.fill(); }
+    }
+
+    /* ---------- the grains: a grid of cells, one grain each. 0 = air; otherwise 1–127 = brightness, +128 = a rounder grain that slips more easily ---------- */
+    const SLOPE = 0.5, rand = Math.random;                               // how steeply settled sand lies
+    let G = null, size = '', q, GW, GH, BH, CX, wall, g, topO, botO, tone0, N, levels, awake, dirty, img, D, grains, gctx, back = null, front = null, layerKey = '';
+    let fall = [], left = -1, lastT = null, easing = false, spawn = 0, stale = true;
+    const LIGHT = Float32Array.from({ length: 257 }, (_, i) => { const x = (i - 128) / 128; return 0.44 + 0.52 * (Math.sqrt(1 - x * x) * 0.8 - x * 0.42); });   // round, lit from the upper left
+    function setup(sz) {
+      const pad = Math.max(4, sz.H * 0.045), dpr = sz.dpr;
+      G = geo(sz.W, sz.H, pad); G.lw = Math.max(1.4, G.w * 0.016); G.yT = G.top + G.cap; G.bh = (G.h - 2 * G.cap) / 2; G.yN = G.yT + G.bh; G.yB = G.yN + G.bh;
+      q = Math.max(1, Math.round(dpr * 1.1), Math.ceil(2 * G.bh * dpr / 420)) / dpr;   // a grain is a whole number of device pixels; at most ~420 rows, so a huge glass stays cheap
+      BH = Math.max(8, Math.floor(G.bh / q)); GH = BH * 2; GW = Math.ceil(G.R / q) * 2 + 3; CX = GW >> 1;
+      wall = new Uint8Array(GW * GH).fill(1); g = new Uint8Array(GW * GH); awake = new Uint8Array(GH + 4); dirty = new Uint8Array(GH + 12);
+      const top = [], bot = [], rows = new Array(BH).fill(0);
+      for (let y = 0; y < BH; y++) {
+        const u = (y + 0.5) / BH, r = rAt(G, u) / q - G.lw / q * 0.5;
+        for (let x = 1; x < GW - 1; x++) {
+          const d = Math.abs(x - CX); if (d > r && d > 0) continue;
+          wall[y * GW + x] = 0; wall[(GH - 1 - y) * GW + x] = 0;
+          if (u >= U_FULL) { top.push([y + SLOPE * d + rand() * 1.4, y * GW + x]); rows[y]++; }
+          bot.push([y + SLOPE * d + rand() * 1.4, (GH - 1 - y) * GW + x]);
         }
       }
-      const gr = Math.max(0.45, G.w * 0.0055), sw = Math.max(0.7, G.w * 0.009), len = pileTop - G.yN;
-      if (len > 1 && st.stream !== 'none') {
-        if (st.stream === 'flow' || st.stream === 'line') { c.globalAlpha = st.alpha * 0.45; c.fillRect(G.cx - sw / 2, G.yN, sw, len); c.globalAlpha = st.alpha; }
-        if (st.stream === 'flow' || st.stream === 'hang') {   // fine grains riding the stream (timer time, so they hang still on pause)
-          const gap = Math.max(1.6, G.h * 0.008), travel = st.phase * G.h * 0.0011, base = Math.floor(travel / gap), off = travel - base * gap;
-          for (let j = 0, y = G.yN + off; y < pileTop - gr; j++, y = G.yN + off + j * gap) {
-            const id = base - j, u = (y - G.yN) / len;         // each grain keeps its own jitter + size as it falls
-            dot(c, G.cx + (hash(id) - 0.5) * sw * (1.2 + 2.2 * u), y, gr * (0.6 + 0.8 * hash(id + 7919)));
+      top.sort((a, b) => a[0] - b[0]); bot.sort((a, b) => a[0] - b[0]);
+      topO = Int32Array.from(top, e => e[1]); botO = Int32Array.from(bot, e => e[1]); N = topO.length;   // the order cells empty up top, and fill below
+      tone0 = new Uint8Array(N);
+      for (let i = 0; i < N; i++) {                                       // faint layers, so you can watch the sand shift
+        const y = (topO[i] / GW) | 0, band = Math.sin(y / BH * 34 + Math.sin(y * 0.31) * 0.5);
+        tone0[i] = Math.max(1, Math.min(126, 62 + band * 15 + (rand() - 0.5) * 58 | 0)) | (rand() < 0.8 ? 128 : 0);
+      }
+      levels = new Int32Array(BH + 1); for (let y = BH - 1; y >= 0; y--) levels[y] = levels[y + 1] + rows[y];
+      grains = document.createElement('canvas'); grains.width = GW; grains.height = GH; gctx = grains.getContext('2d'); img = gctx.createImageData(GW, GH); D = img.data;
+      left = -1; fall = []; layerKey = '';
+    }
+    /** grains still up top at share s: the ones below that level, so equal time stays equal height */
+    const wanted = s => { const f = topLevel(s) * BH, y = Math.min(BH - 1, f | 0), k = f - y; return s >= 1 ? 0 : Math.min(N, Math.round(levels[y] * (1 - k) + levels[y + 1] * k)); };
+    function build(n) {                                                  // the settled picture with n grains still up top
+      g.fill(0); fall = []; const gone = N - n;
+      for (let i = gone; i < N; i++) g[topO[i]] = tone0[i];
+      for (let i = 0; i < gone; i++) g[botO[i]] = tone0[i];
+      left = n; awake.fill(1); dirty.fill(1); stale = true;
+    }
+    const free = i => !wall[i] && !g[i];
+    const touch = y => { dirty[y] = 1; if (y > 0) awake[y - 1] = 1; awake[y] = 1; };
+    function settle(y0, y1, slosh) {                                     // one step of gravity; rows where nothing can move are asleep
+      for (let y = y1; y >= y0; y--) {
+        if (!awake[y] && !slosh) continue;
+        awake[y] = 0; let more = false; const l2r = rand() < 0.5, o = y * GW;
+        for (let k = 1; k < GW - 1; k++) {
+          const i = o + (l2r ? k : GW - 1 - k), v = g[i]; if (!v) continue;
+          const d = i + GW; let to = -1;
+          if (free(d)) to = d;
+          else {
+            const a = rand() < 0.5 ? 1 : -1;
+            if (free(i + a) && free(d + a)) to = d + a; else if (free(i - a) && free(d - a)) to = d - a;
+            else if (v > 127) {
+              const b = free(i + a) && free(i + 2 * a) && free(d + 2 * a) ? 2 * a : free(i - a) && free(i - 2 * a) && free(d - 2 * a) ? -2 * a : 0;
+              if (b) { if (rand() < 0.35) to = d + b; else more = true; }
+            }
+            if (to < 0 && slosh && rand() < 0.5) for (const s of [a, -a]) {   // after the turn the surface sloshes level
+              let n = 1; while (n < 26 && free(i + s * n) && !free(d + s * n)) n++;
+              if (n < 26 && free(i + s * n)) { to = d + s * n; break; }
+            }
+          }
+          if (to >= 0) { g[to] = v; g[i] = 0; touch(y); touch(y + 1); if (y > 1) awake[y - 2] = 1; }
+        }
+        if (more) awake[y] = 1;
+      }
+    }
+    function release() {                                                 // take the grain at the neck, or the nearest one above it
+      for (let y = BH - 1; y >= 0; y--) for (let d = 0; d < CX; d++) for (const x of [CX - d, CX + d]) { const i = y * GW + x; if (g[i]) { const v = g[i]; g[i] = 0; touch(y); return v; } }
+      return 64;
+    }
+    const drop = (v, real) => fall.push({ x: CX + (rand() + rand() - 1) * 1.7, y: BH - 1 - rand() * 2, vx: (rand() - 0.5) * 7, vy: BH * (0.25 + rand() * 0.12), v, real, hop: false });
+    function land(x, y, v) {
+      x = Math.max(1, Math.min(GW - 2, Math.round(x))); y = Math.min(GH - 1, y | 0);
+      while (y > BH && !free(y * GW + x)) y--;
+      let i = y * GW + x; if (!free(i)) i = botO.find(k => !g[k]);
+      if (i != null) { g[i] = v; touch((i / GW) | 0); }
+    }
+    function step(dt, perSec) {
+      for (let k = Math.max(1, Math.min(4, Math.round(dt * 120))); k > 0; k--) { settle(0, BH - 2); settle(BH, GH - 2); }
+      spawn += Math.max(0, 130 - perSec) * dt;                            // long timers: extra passing grains keep the stream alive (they vanish on landing)
+      while (spawn > 1) { spawn--; if (left > 0) drop(20 + rand() * 100 | 0, false); }
+      const keep = [];
+      for (const p of fall) {
+        p.vy += BH * 6.2 * dt; const ny = p.y + p.vy * dt, nx = Math.max(1, Math.min(GW - 2, p.x + p.vx * dt)); let y = p.y, hit = false;
+        while (y < ny) { y = Math.min(ny, y + 1); if (y >= GH || (y >= BH && !free((y | 0) * GW + Math.round(nx)))) { hit = true; y = Math.min(GH - 1, y | 0); break; } }
+        if (!hit) { p.x = nx; p.y = ny; if (!p.hop || (ny >= BH && !wall[(ny | 0) * GW + Math.round(nx)])) keep.push(p); continue; }
+        if (!p.hop && rand() < 0.3) keep.push({ x: nx, y: y - 2, vx: (rand() - 0.5) * BH * 0.62, vy: -BH * (0.25 + rand() * 0.55), v: p.v, real: false, hop: true });
+        if (p.real) land(nx, y, p.v);
+      }
+      fall = keep;
+    }
+
+    const surf = new Int16Array(4096);
+    const speck = n => { n = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); n ^= n >>> 13; n = Math.imul(n, 0xc2b2ae35); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };   // steady per-cell noise
+    /** shade the grid into pixels; only rows that changed are redrawn */
+    function shadeGrains() {
+      const [r, gg, b] = Color.rgb(col.sand);
+      for (const [a, z] of [[0, BH], [BH, GH]]) {
+        let lo = z;
+        for (let x = 0; x < GW; x++) { surf[x] = z; for (let y = a; y < z; y++) if (g[y * GW + x] && g[Math.min(z - 1, y + 2) * GW + x]) { surf[x] = y; if (y < lo) lo = y; break; } }
+        let L0 = CX, R0 = CX, lift = 0;
+        if (!a && !flip && !flipped) {                                    // the crater: widen from the middle until the sand is level
+          const deep = x => x > 0 && x < GW - 1 && surf[x] < z - 1 && surf[x] > lo + 2;
+          while (deep(L0)) L0--; while (deep(R0)) R0++;
+          if (R0 - L0 > 8) { lift = (R0 - L0) / 20; for (let y = Math.max(0, lo - lift - 2 | 0); y <= Math.min(z - 1, surf[CX] + 5); y++) dirty[y] = 1; }
+        }
+        for (let y = a, near = 0; y < z; y++) {
+          near = dirty[y] ? 6 : near - 1; if (near <= 0) continue;        // the surface light reaches 5 rows down
+          const o = y * GW; let L = -1, R = -1;
+          D.fill(0, o * 4, (o + GW) * 4);
+          for (let x = 1; x < GW - 1; x++) if (g[o + x]) { if (L < 0) L = x; R = x; }
+          if (L >= 0) {
+            const m = (L + R) / 2, hw = Math.max(1, (R - L) / 2 + 0.5);
+            for (let x = L; x <= R; x++) {
+              const v = g[o + x]; if (!v) continue;
+              const t = v & 127, dep = y - surf[x], j = (o + x) * 4, sp = t > 88 && (x * 31 + y * 17) % 53 === 0 ? 60 : 0;   // a few grains glint
+              const k = Math.max(0.3, LIGHT[(x - m) / hw * 128 + 128 | 0] + (t - 62) / 210 + (dep >= 0 && dep < 5 ? (5 - dep) * 0.035 : 0));
+              D[j] = r * k + sp; D[j + 1] = gg * k + sp; D[j + 2] = b * k + sp; D[j + 3] = 255;
+            }
+          }
+          if (lift && y < surf[CX]) for (let x = L0 + 1; x < R0; x++) {     // the far side of the crater, seen through the hollow
+            const i = o + x; if (y >= surf[x] || g[i] || wall[i] || surf[x] < lo + 3) continue;
+            const nx = (x - CX) * 2 / (R0 - L0), y0 = lo + 3 - lift * (1 - nx * nx); if (y < (y0 | 0)) continue;
+            const k = 0.42 + 0.3 * (y - y0) / (surf[x] - y0 + 1) + 0.1 * nx + (speck(i) - 0.5) * 0.16, j = i * 4;
+            D[j] = r * k; D[j + 1] = gg * k; D[j + 2] = b * k; D[j + 3] = 255;
           }
         }
       }
-      c.restore();                                         // (end clip)
-      c.lineJoin = 'round';
-      outline(c, G); c.strokeStyle = st.urgent ? K.urgent : K.glass; c.lineWidth = G.lw; c.stroke();
-      if (!st.simple) {                                    // glass sheen
-        c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = Math.max(1, G.lw * 0.7); c.lineCap = 'round';
-        for (const dir of [1, -1]) {
-          c.beginPath();
-          for (let u = 0.1; u <= 0.5; u += 0.04) { const y = dir > 0 ? G.yT + u * G.bh : G.yB - u * G.bh; c.lineTo(G.cx - rAt(G, u) * 0.74, y); }
-          c.stroke();
+      dirty.fill(0);
+      for (const p of fall) {                                             // grains in the air, streaked by their speed
+        const len = p.hop ? 1 : Math.max(1, Math.min(5, p.vy / BH * 1.1 | 0)), x = Math.round(p.x), k = 0.75 + (p.v & 127) / 260;
+        for (let n = 0; n < len; n++) { const y = (p.y | 0) - n; if (y < 0 || y >= GH) continue; const j = (y * GW + x) * 4; D[j] = r * k; D[j + 1] = gg * k; D[j + 2] = b * k; D[j + 3] = 255 - n * 38; dirty[y] = 1; }
+      }
+      gctx.putImageData(img, 0, 0);
+    }
+    /** the glass itself never moves, so it's drawn once: what sits behind the sand, and what sits in front */
+    function glassLayers(sz, urgent) {
+      const k = [main.width, main.height, urgent].join('|');
+      if (k === layerKey) return;
+      layerKey = k; const K = col, edge = urgent ? K.urgent : K.glass, dark = Color.lum(K.edge) < 0.2;
+      const fresh = () => { const cv = document.createElement('canvas'); cv.width = main.width; cv.height = main.height; const c = cv.getContext('2d'); c.setTransform(sz.dpr, 0, 0, sz.dpr, 0, 0); return c; };
+      let c = fresh(); back = c.canvas; outline(c, G); c.fillStyle = K.fill; c.fill();
+      c = fresh(); front = c.canvas;
+      c.save(); outline(c, G); c.clip();                                  // thickness: darker toward both edges, then an inner rim
+      outline(c, G); c.strokeStyle = dark ? 'rgba(0,0,0,.20)' : 'rgba(60,40,20,.10)'; c.lineWidth = G.w * 0.085; c.stroke();
+      outline(c, G); c.strokeStyle = 'rgba(255,255,255,.13)'; c.lineWidth = G.w * 0.038; c.stroke();
+      c.lineCap = 'round';
+      for (const [a, w, dir, u0, u1, k2, low] of [[0.34, 0.021, -1, 0.14, 0.5, 0.8, 0], [0.34, 0.021, -1, 0.2, 0.52, 0.8, 1], [0.5, 0.012, -1, 0.56, 0.64, 0.78, 0], [0.5, 0.012, -1, 0.1, 0.15, 0.8, 1], [0.17, 0.011, 1, 0.22, 0.6, 0.87, 0], [0.17, 0.011, 1, 0.12, 0.6, 0.87, 1]]) {
+        c.strokeStyle = `rgba(255,255,255,${a})`; c.lineWidth = Math.max(0.7, G.w * w); c.beginPath();
+        for (let u = u0; u <= u1 + 0.001; u += 0.02) c.lineTo(G.cx + dir * rAt(G, u) * k2, low ? G.yB - u * G.bh : G.yT + u * G.bh);
+        c.stroke();
+      }
+      c.restore();
+      outline(c, G); c.strokeStyle = edge; c.lineWidth = G.lw; c.lineJoin = 'round'; c.stroke();
+      const x = G.cx - G.w / 2, shine = c.createLinearGradient(x, 0, x + G.w, 0);
+      shine.addColorStop(0, 'rgba(0,0,0,.28)'); shine.addColorStop(0.24, 'rgba(255,255,255,.34)'); shine.addColorStop(0.5, 'rgba(255,255,255,0)'); shine.addColorStop(1, 'rgba(0,0,0,.36)');
+      for (const up of [1, 0]) {                                          // turned caps: a small collar, then the plate
+        const y = up ? G.top : G.bottom - G.cap, ch = G.cap * 0.42;
+        for (const [w, h, yy, rr] of [[G.R * 1.96, ch, up ? y + G.cap - ch * 0.35 : y - ch * 0.65, ch * 0.4], [G.w, G.cap * 0.86, up ? y : y + G.cap * 0.14, G.cap * 0.3]]) {
+          c.beginPath(); c.roundRect ? c.roundRect(G.cx - w / 2, yy, w, h, rr) : c.rect(G.cx - w / 2, yy, w, h);
+          c.fillStyle = edge; c.fill(); c.fillStyle = shine; c.fill();
+          c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(G.cx - w / 2 + rr, yy + 0.5, w - 2 * rr, 1);
         }
       }
-      c.fillStyle = st.urgent ? K.urgent : K.glass;         // caps
-      const cw = G.w, rr = Math.min(G.cap / 2, 6);
-      for (const y of [G.top, G.bottom - G.cap]) { c.beginPath(); c.roundRect ? c.roundRect(G.cx - cw / 2, y, cw, G.cap, rr) : c.rect(G.cx - cw / 2, y, cw, G.cap); c.fill(); }
-      // rotation: a marker line at the sand level where each upcoming switch lands, poking out past the glass
-      for (const s of st.marks || []) {
-        const u = topLevel(s), y = G.yT + u * G.bh, half = rAt(G, u) + Math.max(5, G.w * 0.07), lw = Math.max(2, G.lw);
+    }
+    function show(sz, st) {
+      glassLayers(sz, st.urgent); shadeGrains();
+      const c = main.getContext('2d'), K = col, [r, gg, b] = Color.rgb(K.sand), dpr = sz.dpr;
+      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, sz.W, sz.H);
+      c.save(); c.translate(G.cx, G.bottom + 1); c.scale(1, 0.09);        // the light the sand throws on the table
+      const sh = c.createRadialGradient(0, 0, 0, 0, 0, G.w * 0.8); sh.addColorStop(0, `rgba(${r},${gg},${b},.34)`); sh.addColorStop(1, `rgba(${r},${gg},${b},0)`);
+      c.fillStyle = sh; c.fillRect(-G.w, -G.w, 2 * G.w, 2 * G.w); c.restore();
+      c.save(); c.globalAlpha = st.alpha;
+      if (st.rot) { const cy = (G.top + G.bottom) / 2, k = 1 - 0.14 * Math.abs(Math.sin(st.rot)); c.translate(G.cx, cy); c.rotate(st.rot); c.scale(k, k); c.translate(-G.cx, -cy); }   // shrink a touch mid-turn so the caps never clip
+      c.drawImage(back, 0, 0, sz.W, sz.H);
+      const snap = x => Math.round(x * dpr) / dpr, gx = snap(G.cx - GW * q / 2), gy = snap(G.yT);
+      c.imageSmoothingEnabled = !!st.rot; c.drawImage(grains, gx, gy, GW * q, G.bh * 2);
+      if (st.line) { c.fillStyle = K.sand; c.fillRect(G.cx - q, G.yN, 2 * q, Math.max(0, (surf[CX] - BH) * q)); }   // reduced motion: a still thread of sand
+      c.imageSmoothingEnabled = true; c.drawImage(front, 0, 0, sz.W, sz.H);
+      for (const s of st.marks) {                                         // rotation: a line at the sand level where each upcoming switch lands, poking out past the glass
+        const u = topLevel(s), y = G.yT + u * G.bh, half = rAt(G, u) + Math.max(5, G.w * 0.07), lw = Math.max(2, G.w * 0.022);
         c.lineCap = 'round';
         c.strokeStyle = K.edge; c.lineWidth = lw + 3; c.beginPath(); c.moveTo(G.cx - half, y); c.lineTo(G.cx + half, y); c.stroke();
         c.strokeStyle = K.mark; c.lineWidth = lw; c.beginPath(); c.moveTo(G.cx - half, y); c.lineTo(G.cx + half, y); c.stroke();
       }
       c.restore();
     }
-    /** everything the picture depends on, from the shared timeline */
-    function state(v, s, simple) {
-      const rem = v.rem, live = v.started && rem > 0 && !v.finished;
-      const u = s >= 0.9999 ? 1 : topLevel(s), vp = pileLevel(s);
-      const st = { s, top: u, dip: 0, band: { v0: 0, v: vp, m: 0 }, stream: 'none', phase: v.elapsed, grain: null, marks: v.switchShares(), urgent: v.fin, rot: 0, alpha: 1, simple };
-      if (live && s > 0.002 && u < 1) st.dip = Math.min(0.05, (1 - u) * 0.35);
-      st.band.m = Math.min(vp * 0.5, 0.1);
-      if (live) st.stream = reduceMotion || simple ? (v.running ? 'line' : 'none') : v.running ? 'flow' : 'hang';   // the final 10 s keep flowing; the glass turns urgent
-      return st;
-    }
+    let key = '';
     return {
-      invalidate() { col = null; key = ''; miniKey = ''; },
-      onAdjust() { if (!reduceMotion) kick = true; },
-      onFinish() { flip = { start: performance.now() + 450, reduced: reduceMotion }; flipped = false; },
+      invalidate() { col = null; key = ''; miniKey = ''; layerKey = ''; dirty?.fill(1); stale = true; },
+      onAdjust() {},                                                      // ±1 needs no hint: draw() sees the amount change and eases to it
+      onFinish() { flip = { start: performance.now() + 450, half: false }; flipped = false; },
       draw(v) {
         const sz = fitCanvas(main, v.win);
         if (!sz) return;
         if (!col) col = colors();
-        if (!v.finished) { flip = null; flipped = false; }
-        const now = performance.now();
-        let s = v.share(EDGE);
-        if (kick) { tween = { offset: lastShare - s, start: now }; kick = false; }   // ±1: ease from where the sand was (like the Basic bar)
-        if (tween) { const p = Math.min(1, (now - tween.start) / 450), e = 1 - Math.pow(1 - p, 3); s = Math.max(0, Math.min(1, s + tween.offset * (1 - e))); if (p >= 1) tween = null; }
-        lastShare = s;
-        let st = state(v, flipped ? 0 : s, false);
-        if (flipped) { st.stream = 'none'; st.dip = 0; st.band.v = 0; }
-        if (flip) {
-          const p = Math.max(0, Math.min(1, (now - flip.start) / (flip.reduced ? 700 : 1000)));
-          if (flip.reduced) {                                               // crossfade to a full glass, no motion
-            st.alpha = Math.abs(1 - 2 * p);
-            if (p >= 0.5) st = Object.assign(state(v, 0, false), { alpha: st.alpha, stream: 'none', dip: 0, band: { v0: 0, v: 0, m: 0 } });
+        const sk = [sz.W, sz.H, sz.dpr].join('|');
+        if (sk !== size) { size = sk; setup(sz); }
+        if (!v.finished && (flip || flipped)) { flip = null; flipped = false; left = -1; }
+        const now = performance.now(), need = wanted(v.share(EDGE)), st = { urgent: v.fin, marks: v.switchShares(), rot: 0, alpha: 1, line: false };
+        const dt = lastT == null ? 0 : (v.elapsed - lastT) / 1000; lastT = v.elapsed;
+        if (v.finished) {
+          st.marks = [];
+          if (flipped) { if (left !== N) build(N); }
+          else if (!flip) { if (left !== 0) build(0); }
+          else if (reduceMotion) {                                        // crossfade to a full glass, no motion
+            const p = Math.max(0, Math.min(1, (now - flip.start) / 700)); st.alpha = Math.abs(1 - 2 * p);
+            if (left !== (p < 0.5 ? 0 : N)) build(p < 0.5 ? 0 : N);
+            if (p >= 1) { flip = null; flipped = true; }
+            stale = true;
           } else {
-            const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2, k = Math.max(0, Math.min(1, (e - 0.4) / 0.6));
-            const b = st.band, vp = b.v;                                    // as it turns, the pile slides down to the (new) neck
-            st.rot = Math.PI * e; st.band = { v0: U_FULL * k, v: vp + (1 - vp) * k, m: b.m * (1 - k) };
+            const p = Math.max(0, Math.min(1, (now - flip.start) / 1000)), e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+            if (left > 0) { if (left > N * 0.03) build(0); else while (left > 0) { drop(release(), true); left--; } }
+            if (!flip.half) {
+              if (p > 0) for (const f of fall) if (f.real) land(f.x, GH - 1, f.v);   // nothing hangs in the air as it turns
+              if (p > 0) fall = []; else step(0.016, 130);
+              if (e >= 0.5) { flip.half = true; g.reverse(); }
+            }
+            if (flip.half) for (let k = 0; k < 4; k++) settle(0, BH - 2, true);
+            st.rot = Math.PI * (flip.half ? e - 1 : e); dirty.fill(1); stale = true;
+            if (now - flip.start > 2600) { flip = null; flipped = true; left = N; }
           }
-          if (p >= 1) { flip = null; flipped = true; st = Object.assign(state(v, 0, false), { stream: 'none', dip: 0, band: { v0: 0, v: 0, m: 0 } }); }
+        } else if (left < 0) build(need);
+        else if (easing || reduceMotion || need > left || left - need > N * 0.03 || dt > 0.25) {   // ±1, typed time or a sleeping tab: ease to the right amount
+          if (reduceMotion || dt > 0.25 || Math.abs(need - left) < 12) { if (need !== left) build(need); easing = false; }
+          else { easing = true; build(Math.round(left + (need - left) * 0.22) + Math.sign(need - left)); }
+        } else if (dt > 0) {
+          const rate = (left - need) / dt;
+          while (left > need) { drop(release(), true); left--; }
+          step(Math.min(0.05, dt), rate); stale = true;
         }
-        const k = [sz.W, sz.H, sz.dpr, st.top.toFixed(5), st.band.v0.toFixed(4), st.band.v.toFixed(5), st.stream, st.stream === 'flow' || st.stream === 'hang' ? Math.round(st.phase / 8) : '',
-          st.marks.join(','), st.urgent, st.rot.toFixed(3), st.alpha.toFixed(2)].join('|');
-        if (k === key) return;
-        key = k;
-        const c = main.getContext('2d'); c.setTransform(sz.dpr, 0, 0, sz.dpr, 0, 0); c.clearRect(0, 0, sz.W, sz.H);
-        st.grain = grainPattern(c, sz.dpr);
-        paint(c, geo(sz.W, sz.H, Math.max(4, sz.H * 0.03)), st);
+        st.line = reduceMotion && v.running && left > 0;
+        const k = [sk, st.urgent, st.marks.join(','), st.line].join('|');
+        if (!stale && k === key) return;                                  // paused: nothing to redraw
+        key = k; stale = false;
+        show(sz, st);
       },
       drawMini(v) {
         const sz = fitCanvas(mini, v.win);
         if (!sz) return;
         if (!col) col = colors();
-        kick = false;
-        const st = state(v, flipped ? 0 : v.share(EDGE), true);
-        st.marks = [];
-        if (flipped || flip) { st.stream = 'none'; if (flipped) st.band.v = 0; }
-        const k = [sz.W, sz.H, sz.dpr, st.top.toFixed(4), st.band.v.toFixed(4), st.stream, st.urgent].join('|');
+        const full = flipped || (flip && flip.half), s = full ? 0 : v.share(EDGE), live = v.started && v.rem > 0 && !v.finished;
+        const st = { top: s >= 0.9999 ? 1 : topLevel(s), pile: full ? 0 : pileLevel(s), urgent: v.fin, stream: live && v.running };
+        st.dip = live && s > 0.002 ? Math.min(0.05, (1 - st.top) * 0.35) : 0;
+        const k = [sz.W, sz.H, sz.dpr, st.top.toFixed(4), st.pile.toFixed(4), st.stream, st.urgent].join('|');
         if (k === miniKey) return;
         miniKey = k;
         const c = mini.getContext('2d'); c.setTransform(sz.dpr, 0, 0, sz.dpr, 0, 0); c.clearRect(0, 0, sz.W, sz.H);
