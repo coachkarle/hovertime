@@ -5869,14 +5869,18 @@ const Themes = (() => {
         c.restore();
       }
       // leaves unfurl as the stem passes their height
-      const leafAt = (frac, side, size) => {
-        const grow = ease((h - frac) / 0.1);
+      const stemAt = p => { const a = 1 - p, d = soilY - topY, B0 = a * a * a, B1 = 3 * a * a * p, B2 = 3 * a * p * p, B3 = p * p * p; return [cx * B0 + (cx - u * 4) * B1 + (cx + u * 4 + sway * 0.5) * B2 + (cx + sway) * B3, soilY * B0 + (soilY - d * 0.35) * B1 + (soilY - d * 0.7) * B2 + topY * B3]; };
+      const leafAt = (frac, side, size) => {                             // a leaf starts rolled up against the stem, then opens and comes down
+        const grow = smooth((h - frac) / 0.22);
         if (grow <= 0) return;
-        const y = soilY - stemMax * frac * 0.95, dx = sway * (frac / Math.max(h, 0.01)) * 0.6, x = cx;   // a leaf stays where it sprouted
-        const L = u * size * grow;
-        c.save(); c.translate(dx, 0);                                    // move the leaf (and its pencil texture) with the sway
-        pencil(c, () => { c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + side * L * 0.6, y - L * 0.55, x + side * L, y - L * 0.1); c.quadraticCurveTo(x + side * L * 0.5, y + L * 0.3, x, y); c.closePath(); }, B.leaf, B.leafDark, lw);
-        c.strokeStyle = B.leafDark; c.lineWidth = Math.max(1, lw * 0.6); c.beginPath(); c.moveTo(x, y); c.lineTo(x + side * L * 0.8, y - L * 0.12); c.stroke();
+        const y = soilY - stemMax * frac * 0.95, want = (soilY - y) / Math.max(1, soilY - topY); let lo = 0, hi = 1;
+        for (let n = 0; n < 12; n++) { const m = (lo + hi) / 2; if ((soilY - stemAt(m)[1]) / Math.max(1, soilY - topY) < want) lo = m; else hi = m; }
+        const [x] = stemAt(lo), L = u * size * (0.4 + 0.6 * grow), open = smooth((grow - 0.15) / 0.85), wid = 0.16 + 0.84 * open, turn = -side * (1.18 * (1 - open)) + side * 0.07 * Math.sin((st.time || 0) * 1.3 + frac * 9) * open, curl = 1 - open;
+        c.save(); c.translate(x, y); c.rotate(turn);
+        const blade = () => { c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(side * L * 0.25, -L * 0.42 * wid, side * L * 0.7, -L * 0.5 * wid, side * L * (1 - 0.12 * curl), -L * (0.08 + 0.2 * curl)); c.bezierCurveTo(side * L * 0.75, L * 0.16 * wid, side * L * 0.35, L * 0.24 * wid, 0, 0); c.closePath(); };
+        pencil(c, blade, Color.mix(B.leaf, '#d8f0a0', 0.45 * curl), B.leafDark, lw);
+        c.strokeStyle = B.leafDark; c.lineWidth = Math.max(1, lw * 0.6); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(side * L * 0.45, -L * 0.14 * wid, side * L * 0.86, -L * 0.1); c.stroke();
+        if (!simple && open > 0.4) { c.globalAlpha = (open - 0.4) * 0.9; c.lineWidth = Math.max(0.7, lw * 0.4); c.beginPath(); for (const f of [0.3, 0.48, 0.66]) { c.moveTo(side * L * f, -L * 0.115); c.lineTo(side * L * (f + 0.12), -L * 0.26 * wid); c.moveTo(side * L * f, -L * 0.105); c.lineTo(side * L * (f + 0.13), L * 0.03 * wid); } c.stroke(); }
         c.restore();
       };
       if (!simple || st.g > 0.3) { leafAt(0.2, -1, 15); leafAt(0.38, 1, 16); leafAt(0.56, -1, 13); leafAt(0.72, 1, 11); }
@@ -5901,6 +5905,12 @@ const Themes = (() => {
       pencil(c, () => { c.beginPath(); c.rect(cx - potW * 0.5, potTop, potW, rimH); }, B.pot, B.potDark, lw);
       c.fillStyle = B.soil; c.beginPath(); c.ellipse(cx, potTop + rimH * 0.15, potW * 0.44, rimH * 0.28, 0, 0, Math.PI * 2); c.fill();
       if (st.g < 0.06) pencil(c, () => { c.beginPath(); c.ellipse(cx, potTop - u * 0.6, u * 2.4, u * 1.6, -0.4, 0, Math.PI * 2); }, '#b98a4e', B.ink, lw * 0.8, false);   // the seed, resting on the soil
+      if (!simple) {                                                     // the stem comes up through the soil, so things can pass behind it
+        const [sx, sy] = [cx, potTop + rimH * 0.2], top = potTop - rimH * 0.35, sw = Math.max(2.5, u * (2 + 1.6 * st.g)), bug = st.time != null ? ladybugAt(st.time, st.g) : null;
+        const stemFoot = () => { if (st.g <= 0.02) return; const [tx] = stemAt(Math.min(1, Math.max(0, (soilY - top) / Math.max(1, soilY - topY)) * 0.95)); c.save(); c.strokeStyle = B.stem; c.lineCap = 'butt'; c.lineWidth = sw; c.beginPath(); c.moveTo(tx, Math.max(top, topY)); c.lineTo(sx - (sx - tx) * 0.3, sy); c.stroke(); c.fillStyle = Color.mix(B.soil, '#000000', 0.18); c.beginPath(); c.ellipse(sx, sy + u * 0.25, sw * 0.95, u * 0.62, 0, 0, TAU); c.fill(); c.restore(); };
+        const drawBug = () => { const { a, walk, feel, rim } = bug, back = Math.cos(a), k = 1 - 0.32 * (0.5 + 0.5 * back), e = rim ? smooth((1 - back) * 0.95) : 0, mix = (p, q) => p + (q - p) * e; ladybug(c, cx + Math.sin(a) * potW * mix(0.3, 0.465), potTop + rimH * (mix(0.19, 0.16) - mix(0.17, 0.36) * back), u * 2.5 * k, Math.cos(a) * bug.way, walk, feel, u, lw); };
+        if (bug && Math.cos(bug.a) > 0) { drawBug(); stemFoot(); } else { stemFoot(); if (bug) drawBug(); }
+      }
       if (st.fly > 0) butterfly(c, W, H, u, st.fly, lw, hx + sway, hy);
     }
     /** The head. Before zero: a closed bud (sunflower + daisy: a plump petal-colored teardrop with seams;
@@ -5917,74 +5927,79 @@ const Themes = (() => {
       c.bezierCurveTo(tx - ca * len * 0.28 - px * 0.95, ty - sa * len * 0.28 - py * 0.95, bx + ca * len * 0.3 - px * 1.15, by + sa * len * 0.3 - py * 1.15, bx, by);
       c.closePath();
     }
-    function radialBloom(c, x, y, u, e, lw) {                             // sunflower + daisy
-      const F = pal, sun = F.kind === 'sunflower', n = sun ? 13 : 12, R = u * (sun ? 8.4 : 7.6), rc = u * (sun ? 3.6 : 2.5);
-      const back = Color.mix(F.petals, F.petalEdge, sun ? 0.35 : 0.12);
-      for (const [ring, off, delay, fill, lenK, widK] of [[0, 0.5, 0, back, 1.02, sun ? 0.2 : 0.14], [1, 0, 0.1, F.petals, 0.94, sun ? 0.19 : 0.13]]) {
-        for (let j = 0; j < n; j++) {
-          const a = ((j + off) / n) * TAU - Math.PI / 2;
-          const around = Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2))) / Math.PI;   // 0 at the top → 1 at the bottom
-          const p = clamp01((e - 0.1 - delay - around * 0.2) / 0.42);
-          if (p <= 0) continue;
-          const len = (R - rc * 0.7) * lenK * (0.18 + 0.82 * easeBack(p)), wid = R * widK * (0.3 + 0.7 * smooth(p));
-          const bx = x + Math.cos(a) * rc * 0.72, by = y + Math.sin(a) * rc * 0.72;
-          c.save(); c.globalAlpha = smooth(p * 4);
-          pencil(c, () => petalPath(c, bx, by, a, len, wid), fill, F.petalEdge, lw * 0.75, ring === 1);
-          c.strokeStyle = F.petalEdge; c.globalAlpha *= 0.45; c.lineWidth = Math.max(0.8, lw * 0.45); c.lineCap = 'round';   // a vein
-          c.beginPath(); c.moveTo(bx + Math.cos(a) * len * 0.15, by + Math.sin(a) * len * 0.15); c.lineTo(bx + Math.cos(a) * len * 0.62, by + Math.sin(a) * len * 0.62); c.stroke();
-          c.restore();
+    /** Sunflower + daisy, built in 3D so they open the way real ones do. Petals sit in a ring around the center. In the bud they stand up
+        and curl in over the top; at zero they fold OUTWARD, each at its own place in the ring, while the head slowly tips to face you. */
+    function radialBloom(c, x, y, u, e, lw) {
+      const F = pal, sun = F.kind === 'sunflower', n = sun ? 14 : 13, R = u * (sun ? 8.5 : 7.8), rc = u * (sun ? 3.5 : 2.5), deep = Color.mix(F.petals, F.petalEdge, sun ? 0.32 : 0.16);
+      const turn = smooth((e - 0.1) / 0.75), tilt = (0.16 + 1.3 * turn), ct = Math.cos(tilt), sn = Math.sin(tilt), cy = y + u * 2.6 * (1 - turn), grow = smooth((e - 0.05) / 0.65), rcN = rc * (0.5 + 0.5 * grow);
+      const at = (a, b, h) => [x + a, cy - h * ct + b * sn, h * sn + b * ct];   // a: right, b: toward you in the bud / down when it faces you, h: along the flower's axis
+      const make = (th, o, len, wid, r0, e0, e1, f0, f1) => {              // a petal: walk out from the ring; its slope goes from standing (and curling in) to lying flat
+        const N = 9, L = [], Rr = [], mid = [], ca = Math.cos(th), sa = Math.sin(th); let r = r0, h = 0, z = 0;
+        for (let i = 0; i <= N; i++) {
+          const s = i / N, el = (e0 + (e1 - e0) * s) * (1 - o) + (f0 + (f1 - f0) * s) * o, w = wid * Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + 0.9 * Math.pow(s, 0.85))), 0.8) * (i === N ? 0 : 1);
+          const p = (k) => at(ca * r - sa * w * k, sa * r + ca * w * k, h); L.push(p(-1)); Rr.push(p(1)); const m = at(ca * r, sa * r, h); mid.push(m); z += m[2];
+          r += Math.cos(el) * len / N; h += Math.sin(el) * len / N;
         }
+        return { L, R: Rr, mid, z: z / (N + 1), front: sa, o };
+      };
+      const trace = p => { const pts = [...p.L, ...p.R.slice(0, -1).reverse()]; c.beginPath(); c.moveTo((pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2); for (let i = 1; i <= pts.length; i++) { const a = pts[i % pts.length], b = pts[(i + 1) % pts.length]; if (i === 9) { c.lineTo(a[0], a[1]); c.lineTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); } else c.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); } c.closePath(); };
+      const petals = [];
+      for (const ring of [0, 1]) for (let j = 0; j < n; j++) {             // ring 0 is the outer (lower) one: it lets go first; a little unevenness keeps it from looking mechanical
+        const odd = Math.sin(j * 12.9898 + ring * 78.233) * 43758.5453, jit = odd - Math.floor(odd), th = (j + (ring ? 0.5 : 0)) / n * TAU + 0.12, o = smooth((e - 0.03 - ring * 0.13 - jit * 0.12) / 0.66);
+        const p = make(th, o, (R - rc * 0.7) * (ring ? 0.95 : 1.06) * (0.9 + 0.1 * o) * (0.97 + 0.06 * jit), R * (sun ? 0.155 : 0.118) * (1 + 0.25 * (1 - o)), rcN * (1 - 0.18 * smooth((o - 0.8) / 0.2)), 1.18, 2.35, 0.3, -0.12);
+        p.fill = Color.mix(ring ? F.petals : deep, F.petalEdge, (p.front > 0 ? 0.12 : 0.3) * (1 - o)); p.ring = ring; petals.push(p);
       }
-      const pc = easeBack(smooth((e - 0.3) / 0.4)), rcNow = rc * (0.55 + 0.45 * pc);   // the center swells into place
-      pencil(c, () => { c.beginPath(); c.arc(x, y, Math.max(0.5, rcNow), 0, TAU); }, F.center, Color.mix(F.center, '#000000', 0.35), lw);
-      const seeds = Math.floor((sun ? 44 : 22) * smooth((e - 0.42) / 0.45));   // seeds / florets spiral out from the middle
-      c.fillStyle = sun ? 'rgba(0,0,0,.3)' : rgbaHex(Color.mix(F.center, '#c26a00', 0.5), 0.8);
-      for (let j = 0; j < seeds; j++) {
-        const a = j * 2.39996, d = rcNow * 0.82 * Math.sqrt((j + 0.5) / (sun ? 44 : 22));
-        c.beginPath(); c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, Math.max(0.6, u * (sun ? 0.32 : 0.26)), 0, TAU); c.fill();
-      }
-      c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(x - rcNow * 0.35, y - rcNow * 0.35, rcNow * 0.28, 0, TAU); c.fill();   // a highlight on the dome
-      const fade = 1 - smooth((e - 0.06) / 0.34);                       // the closed bud, parting and fading as the petals come out
-      if (fade > 0.01) {
-        const w = u * 4.6 * (1 - 0.35 * e), hh = u * 8.2 * (1 - 0.35 * e), by = y + u * 1.6;
-        c.save(); c.globalAlpha = fade;
-        pencil(c, () => { c.beginPath(); c.moveTo(x, by - hh); c.bezierCurveTo(x + w * 1.15, by - hh * 0.55, x + w * 0.95, by, x, by + hh * 0.08); c.bezierCurveTo(x - w * 0.95, by, x - w * 1.15, by - hh * 0.55, x, by - hh); c.closePath(); }, F.petals, F.petalEdge, lw);
-        c.strokeStyle = F.petalEdge; c.lineWidth = Math.max(1, lw * 0.7); c.lineCap = 'round';
-        for (const side of [-1, 1]) { c.beginPath(); c.moveTo(x, by); c.quadraticCurveTo(x + side * w * 0.5, by - hh * 0.4, x + side * w * 0.15, by - hh * 0.85); c.stroke(); }   // petal seams
+      const so = smooth(e / 0.55), green = []; for (let j = 0; j < 9; j++) { const p = make(j / 9 * TAU + 0.35, so, u * 3.6, u * 0.95, rcN * 0.75, 1.0, 1.95, -0.25, -0.9); p.fill = Color.mix(GROW_BASE.leaf, GROW_BASE.leafDark, p.front > 0 ? 0 : 0.35); p.green = true; green.push(p); }
+      const draw = p => {
+        pencil(c, () => trace(p), p.fill, p.green ? GROW_BASE.leafDark : Color.mix(F.petalEdge, F.petals, (sun ? 0.1 : 0.42) * (1 - p.o)), lw * (p.green ? 0.62 : 0.4 + 0.22 * p.o), !p.green && p.ring === 1 && sun);
+        if (p.green) return;
+        c.save(); c.strokeStyle = F.petalEdge; c.globalAlpha = 0.12 + 0.26 * p.o; c.lineWidth = Math.max(0.7, lw * 0.4); c.lineCap = 'round'; c.beginPath(); p.mid.slice(1, 7).forEach((m, i) => (i ? c.lineTo(m[0], m[1]) : c.moveTo(m[0], m[1]))); c.stroke(); c.restore();
+      };
+      const cup = () => { c.save(); c.globalAlpha = 1; pencil(c, () => { c.beginPath(); c.ellipse(x, cy + u * 0.35 * ct, rcN * 0.95, Math.max(rcN * 0.95 * sn, u * 1.15 * ct), 0, 0, TAU); }, GROW_BASE.leaf, GROW_BASE.leafDark, lw * 0.6, false); c.restore(); };   // the green base under the petals
+      const disc = () => {
+        const dome = u * 0.7, d0 = at(0, 0, dome * 0.4), ry = rcN * Math.max(0.2, sn);
+        pencil(c, () => { c.beginPath(); c.ellipse(x, d0[1], rcN, ry, 0, 0, TAU); }, F.center, Color.mix(F.center, '#000000', 0.35), lw * 0.9);
+        const total = sun ? 70 : 34, seeds = Math.floor(total * smooth((e - 0.4) / 0.5));   // seeds spiral out from the middle
+        for (let j = 0; j < seeds; j++) { const a = j * 2.39996, d = rcN * 0.86 * Math.sqrt((j + 0.5) / total); c.fillStyle = sun ? (j < total * 0.3 ? 'rgba(255,205,110,.5)' : 'rgba(0,0,0,.32)') : rgbaHex(Color.mix(F.center, '#c26a00', 0.55), 0.75); c.beginPath(); c.arc(x + Math.cos(a) * d, d0[1] + Math.sin(a) * d * sn, Math.max(0.6, u * (sun ? 0.3 : 0.24)), 0, TAU); c.fill(); }
+      };
+      const byDepth = (p, q) => p.z - q.z, inFront = p => p.front > 0 && p.o < 0.8;   // still standing between us and the center
+      const back = petals.filter(p => !inFront(p)), front = petals.filter(inFront);
+      if (tilt > 0.75) { green.sort(byDepth).forEach(draw); cup(); } else { green.filter(p => p.front <= 0).sort(byDepth).forEach(draw); }
+      back.sort((p, q) => (p.o > 0.55 && q.o > 0.55 ? p.ring - q.ring : 0) || byDepth(p, q)).forEach(draw); disc(); front.sort((p, q) => q.ring - p.ring || byDepth(p, q)).forEach(draw);
+      if (tilt <= 0.75) { cup(); green.filter(p => p.front > 0).sort(byDepth).forEach(draw); }
+    }
+    function tulipBloom(c, x, y, u, e, lw) {                              // the cup loosens: outer petals lean out and curl at the tip, the front one last
+      const F = pal, r = u * 5.8, base = y + r * 0.95, dark = Color.mix(F.petals, F.petalEdge, 0.45), mid = Color.mix(F.petals, F.petalEdge, 0.16);
+      const petal = (side, rot, w, h, curl, fill, hatched) => {
+        const ca = Math.cos(rot), sa = Math.sin(rot), P = (px, py) => [x + px * ca - py * sa, base + px * sa + py * ca], tip = side * curl * w;
+        pencil(c, () => { c.beginPath(); c.moveTo(...P(0, 0)); c.bezierCurveTo(...P(w * 1.1, -h * 0.05), ...P(w * 1.12 + tip * 0.2, -h * 0.7), ...P(w * 0.05 + tip, -h * (1 - 0.06 * curl))); c.bezierCurveTo(...P(-w * 1.12 + tip * 0.2, -h * 0.7), ...P(-w * 1.1, -h * 0.05), ...P(0, 0)); c.closePath(); }, fill, F.petalEdge, lw * 0.85, hatched);
+        c.save(); c.strokeStyle = F.petalEdge; c.globalAlpha = 0.35; c.lineWidth = Math.max(0.8, lw * 0.45); c.lineCap = 'round'; for (const k of [-0.32, 0, 0.32]) { c.beginPath(); c.moveTo(...P(k * w * 0.5, -h * 0.2)); c.quadraticCurveTo(...P(k * w * 1.4, -h * 0.5), ...P(k * w * 0.8 + tip * 0.4, -h * 0.78)); c.stroke(); } c.restore();
+      };
+      const o = (delay, len) => smooth((e - delay) / len), a = o(0, 0.55), b = o(0.14, 0.6), f = o(0.3, 0.65), over = 0.04 * Math.sin(o(0.55, 0.45) * Math.PI);
+      petal(0, 0, r * 0.62, r * (1.72 - 0.3 * a), 0, dark, false);
+      for (const s of [-1, 1]) petal(s, s * (0.1 + 0.5 * a + over), r * 0.5, r * (1.95 - 0.08 * a), 0.75 * a, dark, false);
+      if (b > 0.15) {                                                    // a warm glow in the throat, once there's room to see in
+        c.save(); c.globalAlpha = smooth((b - 0.15) / 0.5); c.fillStyle = F.center; c.beginPath(); c.ellipse(x, base - r * 1.22, r * 0.46 * b, r * 0.26, 0, 0, TAU); c.fill();
         c.restore();
       }
+      for (const s of [-1, 1]) petal(s, s * (0.05 + 0.34 * b + over), r * 0.52, r * (1.78 - 0.08 * b), 0.55 * b, mid, true);
+      petal(0, 0, r * (0.58 + 0.07 * f), r * (1.72 - 0.2 * f), 0, F.petals, true);
+      c.save(); c.globalAlpha = 0.45; c.fillStyle = F.hl; c.beginPath(); c.ellipse(x - r * 0.2, base - r * (1.05 - 0.2 * f), r * 0.075, r * (0.45 - 0.12 * f), 0.1, 0, TAU); c.fill(); c.restore();
     }
-    function tulipBloom(c, x, y, u, e, lw) {                              // the cup opens: back petals lean out first, the front ones follow
-      const F = pal, r = u * 5.8, base = y + r * 0.95, pb = easeBack(smooth(e / 0.55)), pf = easeBack(smooth((e - 0.15) / 0.6));
-      const petal = (rot, w, h, fill, hatched) => pencil(c, () => {
-        const ca = Math.cos(rot), sa = Math.sin(rot), P = (px, py) => [x + px * ca - py * sa, base + px * sa + py * ca];
-        const pts = [P(0, 0), P(w * 1.05, -h * 0.08), P(w * 1.15, -h * 0.72), P(w * 0.08, -h), P(-w * 1.15, -h * 0.72), P(-w * 1.05, -h * 0.08)];
-        c.beginPath(); c.moveTo(...pts[0]); c.bezierCurveTo(...pts[1], ...pts[2], ...pts[3]); c.bezierCurveTo(...pts[4], ...pts[5], ...pts[0]); c.closePath();
-      }, fill, F.petalEdge, lw * 0.85, hatched);
-      const dark = Color.mix(F.petals, F.petalEdge, 0.45);
-      for (const s of [-1, 1]) petal(s * (0.1 + 0.42 * pb), r * 0.5, r * 1.95, dark, false);
-      if (pf > 0.2) {                                                    // the inside, revealed: a warm throat and dark stamens
-        c.save(); c.globalAlpha = smooth((pf - 0.2) / 0.4);
-        c.fillStyle = F.center; c.beginPath(); c.ellipse(x, base - r * 1.1, r * 0.42 * pf, r * 0.3, 0, 0, TAU); c.fill();
-        c.fillStyle = '#3a2a2a'; for (const dx of [-0.25, 0, 0.25]) { c.beginPath(); c.ellipse(x + dx * r, base - r * 1.22 - Math.abs(dx) * r * -0.2, r * 0.07, r * 0.16, dx, 0, TAU); c.fill(); }
+    function roseBloom(c, x, y, u, e, lw) {                               // petals unwrap in a spiral: each one slides out from behind the next, then its lip rolls back
+      const F = pal, R = u * 9.6, cy = y - R * 0.05, N = 17;
+      for (let j = N - 1; j >= 0; j--) {                                  // j = 0 is the innermost petal; the outer ones open first
+        const f = j / (N - 1), o = smooth((e - (1 - f) * 0.36) / 0.6), a = j * 2.39996 + 0.5 - 0.7 * (1 - o), dOpen = R * (0.1 + 0.52 * Math.pow(f, 0.85)), d = dOpen * (0.36 + 0.64 * o), r = R * (0.24 + 0.24 * f) * (0.74 + 0.26 * o);
+        const px = x + Math.cos(a) * d, py = cy + Math.sin(a) * d * 0.96, fill = Color.mix(Color.mix(F.petals, F.petalEdge, 0.42 * f), F.hl, 0.1 + 0.22 * (1 - f));
+        c.save(); c.translate(px, py); c.rotate(a);
+        pencil(c, () => { c.beginPath(); c.moveTo(-r * 0.75, -r * 0.6); c.bezierCurveTo(-r * 0.1, -r * 1.25, r * 0.95, -r * 1.0, r * 0.92, -r * 0.12); c.bezierCurveTo(r * 1.02, r * 0.95, -r * 0.1, r * 1.25, -r * 0.75, r * 0.6); c.closePath(); }, fill, F.petalEdge, lw * 0.7, false);
+        if (o > 0.2) { c.globalAlpha = 0.75 * smooth((o - 0.2) / 0.8); c.fillStyle = Color.mix(F.petals, F.hl, 0.55); c.beginPath(); c.moveTo(r * 0.34, -r * 0.84); c.bezierCurveTo(r * 0.98, -r * 0.74, r * 0.98, r * 0.66, r * 0.34, r * 0.86); c.bezierCurveTo(r * 0.76, r * 0.5, r * 0.76, -r * 0.5, r * 0.34, -r * 0.84); c.fill(); }   // the rolled lip catches the light
         c.restore();
       }
-      for (const s of [-1, 1]) petal(s * (0.04 + 0.34 * pf), r * 0.5, r * 1.75, F.petals, true);
-      petal(0, r * 0.58, r * (1.7 - 0.12 * pf), F.petals, true);
-      c.save(); c.globalAlpha = 0.5; c.fillStyle = F.hl; c.beginPath(); c.ellipse(x - r * 0.18, base - r * 1.05, r * 0.08, r * 0.45, 0.1, 0, TAU); c.fill(); c.restore();   // a sheen
-    }
-    function roseBloom(c, x, y, u, e, lw) {                               // rings of petals open from the outside in, around a swirl
-      const F = pal, R = u * 10.5, cy = y - R * 0.05, dark = Color.mix(F.petals, F.petalEdge, 0.35);
-      for (const [n, rot, d0, d1, rr, delay, fill] of [[5, 0.3, 0.2, 0.55, 0.5, 0, dark], [5, 0.93, 0.12, 0.36, 0.42, 0.12, F.petals], [4, 0.1, 0.06, 0.2, 0.34, 0.24, Color.mix(F.petals, F.hl, 0.15)]]) {
-        for (let j = 0; j < n; j++) {
-          const a = rot + (j / n) * TAU, p = easeBack(smooth((e - delay - j * 0.025) / 0.5)), d = R * (d0 + (d1 - d0) * p), r = R * rr * (0.82 + 0.18 * p);
-          pencil(c, () => { c.beginPath(); c.ellipse(x + Math.cos(a) * d, cy + Math.sin(a) * d, r * (0.85 + 0.15 * p), r * 0.95, a, 0, TAU); }, fill, F.petalEdge, lw * 0.8, false);
-        }
-      }
-      const rin = R * 0.3;                                               // the tight center swirl
-      pencil(c, () => { c.beginPath(); c.arc(x, cy, rin, 0, TAU); }, Color.mix(F.petals, F.center, 0.4), F.petalEdge, lw * 0.8);
-      c.strokeStyle = F.petalEdge; c.lineWidth = Math.max(1, lw * 0.7); c.lineCap = 'round'; c.beginPath();
-      for (let t = 0; t <= 1.001; t += 0.04) { const a = t * TAU * 2.2 + e * 0.8, rr = rin * (0.15 + 0.75 * t); (t ? c.lineTo : c.moveTo).call(c, x + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+      const rin = R * (0.24 - 0.03 * e);
+      pencil(c, () => { c.beginPath(); c.arc(x, cy, rin, 0, TAU); }, Color.mix(F.petals, F.center, 0.3), F.petalEdge, lw * 0.7);
+      c.strokeStyle = F.petalEdge; c.lineWidth = Math.max(1, lw * 0.6); c.lineCap = 'round'; c.beginPath();
+      for (let k = 0; k <= 1.001; k += 0.04) { const a = k * TAU * 1.7 - 0.9 * smooth(e), rr = rin * (0.1 + 0.8 * k); (k ? c.lineTo : c.moveTo).call(c, x + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
       c.stroke();
     }
     function rgbaHex(hex, a) { const [r, g, b] = Color.rgb(hex); return `rgba(${r},${g},${b},${a})`; }
@@ -5995,7 +6010,6 @@ const Themes = (() => {
         const g = smooth((e - 0.1) / 0.75), R = u * (7 + 13 * g);
         const gr = c.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, rgbaHex(F.hl, 0.4 * Math.sin(g * Math.PI))); gr.addColorStop(1, rgbaHex(F.hl, 0));
         c.fillStyle = gr; c.beginPath(); c.arc(x, y, R, 0, TAU); c.fill();
-        c.strokeStyle = rgbaHex(F.mark, 0.5 * (1 - g)); c.lineWidth = Math.max(1, lw * 0.6); c.beginPath(); c.arc(x, y, R * 0.92, 0, TAU); c.stroke();
       }
       const squash = e > 0 ? Math.sin(clamp01(e / 0.16) * Math.PI) * 0.05 : 0;          // the bud gives as it parts…
       const settle = e > 0.72 ? Math.sin(smooth((e - 0.72) / 0.28) * Math.PI) * 0.03 : 0;   // …and the open flower settles
@@ -6004,14 +6018,29 @@ const Themes = (() => {
       else if (F.kind === 'rose') roseBloom(c, x, y, u, e, lw);
       else radialBloom(c, x, y, u, e, lw);
       c.restore();
-      if (e > 0.35 && e < 1) {                                           // a little pollen drifting off
-        const q = smooth((e - 0.35) / 0.65);
-        for (let j = 0; j < 10; j++) {
-          const a = j * 0.63 + 0.4, d = u * (6 + (9 + (j % 3) * 3) * q);
-          c.fillStyle = rgbaHex(j % 2 ? F.hl : F.mark, 0.85 * (1 - q));
-          c.beginPath(); c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d - q * u * 3, Math.max(0.8, u * 0.45), 0, TAU); c.fill();
-        }
-      }
+    }
+    /** about once a minute: out from behind the stem, around on the soil (or, every other visit, out along the rim of the pot, where it stays a while), and gone again. a = 0 is right behind the stem */
+    function ladybugAt(t, g) {
+      const per = 60, n = Math.floor(t / per), q = k => { const z = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return z - Math.floor(z); }, rim = n % 2 === 1, begin = n * per + 4 + 30 * q(1), age = t - begin, LEN = rim ? 26 : 18;
+      if (age <= 0 || age >= LEN || g * begin / t < 0.08) return null;   // no visit until there is a stem to come out from
+      const stop = Math.PI * (rim ? 0.74 + 0.12 * q(2) : 0.62 + 0.5 * q(2)), t1 = rim ? 8.5 : 7, t2 = rim ? 16 : 10.5, way = q(5) > 0.5 ? -1 : 1, still = age > t1 && age < t2;
+      const p = age < t1 ? stop * smooth(age / t1 * 0.5 + 0.5) * 2 - stop : still ? stop : stop + (TAU - stop) * (2 * smooth((age - t2) / (LEN - t2) * 0.5));
+      return { a: way * p, way, rim, walk: still ? 0 : t * 10, feel: still ? Math.sin(t * 4.5) : 0 };
+    }
+    /** seen from the side, standing on y: a domed shell with shading, a dark head, short legs. dir -1…1: which way it faces; near 0 it is turning toward or away from us */
+    function ladybug(c, x, y, r, dir, walk, feel, u, lw) {
+      const B = GROW_BASE, sg = dir < 0 ? -1 : 1, sx = 0.62 + 0.38 * Math.min(1, Math.abs(dir) * 1.25);
+      c.save(); c.translate(x, y); c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(0, r * 0.06, r * 1.1 * sx, r * 0.2, 0, 0, TAU); c.fill();
+      c.scale(sg * sx, 1); c.translate(0, walk ? -Math.abs(Math.sin(walk)) * r * 0.04 : 0); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = B.ink; c.lineWidth = Math.max(0.8, r * 0.15);
+      c.beginPath(); for (const [i, lx] of [[0, -0.55], [1, 0], [2, 0.5]]) { const s = walk ? Math.sin(walk + i * 2.1) * 0.2 : 0; c.moveTo(lx * r, -r * 0.3); c.lineTo((lx + s) * r, 0); } c.stroke();
+      const hx = r * 0.98, hy = -r * 0.42; c.lineWidth = Math.max(0.7, r * 0.1); c.beginPath(); for (const d of [0, 0.22]) { c.moveTo(hx + r * 0.12, hy - r * 0.2); c.quadraticCurveTo(hx + r * (0.3 + d * 0.5), hy - r * 0.62, hx + r * (0.52 + d + feel * 0.1), hy - r * (0.66 - d + feel * 0.12)); } c.stroke();
+      c.fillStyle = B.ink; c.beginPath(); c.ellipse(hx, hy, r * 0.36, r * 0.33, 0.15, 0, TAU); c.fill(); c.fillStyle = '#fffdf6'; c.beginPath(); c.arc(hx + r * 0.12, hy - r * 0.08, r * 0.1, 0, TAU); c.fill();
+      const shell = () => { c.beginPath(); c.moveTo(r * 0.98, -r * 0.2); c.bezierCurveTo(r * 0.98, -r * 0.95, r * 0.45, -r * 1.34, -r * 0.06, -r * 1.34); c.bezierCurveTo(-r * 0.72, -r * 1.34, -r * 1.12, -r * 0.8, -r * 1.14, -r * 0.2); c.quadraticCurveTo(0, -r * 0.06, r * 0.98, -r * 0.2); c.closePath(); };
+      const g = c.createRadialGradient(-r * 0.05 * sg, -r * 1.05, r * 0.1, 0, -r * 0.6, r * 1.35); g.addColorStop(0, '#ff7a55'); g.addColorStop(0.45, '#e2452f'); g.addColorStop(1, '#93241b');
+      shell(); c.fillStyle = g; c.fill(); c.save(); shell(); c.clip(); c.fillStyle = B.ink;
+      for (const [dx, dy, a, b] of [[-0.62, -0.62, 0.2, 0.24], [0.02, -0.5, 0.21, 0.24], [0.56, -0.68, 0.16, 0.22], [-0.24, -1.05, 0.2, 0.13], [0.32, -1.12, 0.16, 0.1]]) { c.beginPath(); c.ellipse(dx * r, dy * r, a * r, b * r, 0, 0, TAU); c.fill(); }
+      c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(r * 0.12 * sg - r * 0.12, -r * 1.12, r * 0.24, r * 0.09, -0.1, 0, TAU); c.fill(); c.restore();
+      shell(); c.strokeStyle = B.ink; c.lineWidth = Math.max(0.8, r * 0.13); c.stroke(); c.restore();
     }
     function butterfly(c, W, H, u, p, lw, fx, fy) {
       // flies in, flutters, and settles on the petals; from p = 1 it sits still with its wings half open
@@ -6036,10 +6065,10 @@ const Themes = (() => {
     function state(v, g, simple, now) {
       const fin = v.fin, st = { g, bloom: 0, sway: 0, marks: simple ? [] : v.switchShares(), turns: simple ? 1 : v.turns || 1, sparkle: 0, fly: 0, simple };
       if (fin && !simple) st.sparkle = 0.85 * smooth((v.FINAL_MS - v.rem) / 2500);   // sparkle marks fade in over the first 2.5 s
-      if (!reduceMotion && !simple) st.sway = Math.sin(v.elapsed / 900);
+      if (!reduceMotion && !simple) { st.time = v.elapsed / 1000; st.walking = v.running; st.sway = Math.sin(st.time * 1.1) * 0.9 + Math.sin(st.time * 2.7) * 0.3 + 1.1 * Math.max(0, Math.sin(st.time * 0.37)) ** 6; }   // a breeze, with a stronger puff now and then
       if (v.finished) {
         const since = finishAt ? now - finishAt : 9999;
-        st.bloom = reduceMotion ? 1 : Math.min(1, since / 2400); st.g = 1;
+        st.bloom = reduceMotion ? 1 : Math.min(1, since / 3800); st.g = 1;
         if (!simple && finishAt) st.fly = reduceMotion ? 1 : Math.min(1, since / 4500);   // it lands, then stays
       }
       return st;
@@ -6054,7 +6083,7 @@ const Themes = (() => {
         if (!pal) pal = palette();
         if (!v.finished) finishAt = 0;
         const now = performance.now(), st = state(v, shareFor(v, now), false, now);
-        const k = [sz.W, sz.H, sz.dpr, st.g.toFixed(4), st.bloom.toFixed(3), st.sway.toFixed(3), st.marks.join(','), st.turns, st.sparkle.toFixed(2), st.fly.toFixed(3)].join('|');
+        const k = [sz.W, sz.H, sz.dpr, st.g.toFixed(4), st.bloom.toFixed(3), st.sway.toFixed(3), (st.time || 0).toFixed(2), st.marks.join(','), st.turns, st.sparkle.toFixed(2), st.fly.toFixed(3)].join('|');
         if (k === key) return;
         key = k;
         const c = main.getContext('2d'); c.setTransform(sz.dpr, 0, 0, sz.dpr, 0, 0); c.clearRect(0, 0, sz.W, sz.H);
@@ -6121,6 +6150,19 @@ const Themes = (() => {
         c.save(); c.strokeStyle = K.ice; c.lineWidth = 2; c.shadowColor = main; c.shadowBlur = 8;
         c.beginPath(); c.moveTo(cx + Math.cos(a) * (rg - th * 0.9), cy + Math.sin(a) * (rg - th * 0.9)); c.lineTo(cx + Math.cos(a) * (rg + th * 0.9), cy + Math.sin(a) * (rg + th * 0.9)); c.stroke(); c.restore();
       }
+      if (!st.simple && st.sec != null) {                                // particles: a steady stream sheds off the leading edge, and each used segment breaks up
+        const hash = (i, k) => { const n = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return n - Math.floor(n); }, e = st.sec, LIFE = 3.2, rate = 24, used = 1 / st.tot;
+        c.save(); c.globalCompositeOperation = 'lighter';
+        const bit = (id, a0, age, push, glow = 1, big = 1) => {
+          if (age <= 0 || age >= LIFE) return; const p = age / LIFE, o = 1 - (1 - p) * (1 - p), a = a0 + (hash(id, 3) - 0.35) * 0.3 * o, d = rg + (hash(id, 1) - 0.5) * th + (hash(id, 2) - 0.25) * R * 0.24 * push * o, s = Math.max(0.35, R * 0.005 * big * (0.6 + 0.8 * hash(id, 4)));
+          c.fillStyle = rgba(hash(id, 5) > 0.7 ? K.ice : main, Math.min(1, 1.25 * glow * (1 - p * p)) * (0.5 + 0.5 * hash(id, 6)) * Math.min(1, age * 4)); c.beginPath(); c.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, s, 0, 6.2832); c.fill();
+        };
+        if (!st.done) {
+          for (let n = Math.max(0, Math.ceil((e - LIFE) * rate)); n <= e * rate; n++) { const age = e - n / rate; bit(n % 9973, ang(Math.min(1, left + age * used)), age, 0.55); }
+          for (let k = Math.max(0, Math.ceil(left * N - 1e-6)); k < N; k++) { const age = (k - left * N) / N * st.tot; if (age > LIFE) break; if (age > e) continue; for (let j = 0; j < 14; j++) bit(k * 40 + j, ang((k + hash(k * 40 + j, 8)) / N), age, 1); }
+        } else if (st.shock > 0 && st.shock < 2.7) for (let j = 0; j < 400; j++) bit(j, ang(j / 400), st.shock * 1.4 - hash(j, 9) * 0.4, 1.6, 1.3, 1.1);   // zero: the whole ring lets go
+        c.restore();
+      }
       if (!st.simple) {
         // inner dashed ring, counter-rotating
         c.save(); c.translate(cx, cy); c.rotate(-st.phase * 0.08);
@@ -6176,9 +6218,9 @@ const Themes = (() => {
         if (!v.finished) finishAt = 0;
         const now = performance.now(), s = shareFor(v, now);
         const st = { s, marks: v.switchShares(), urgent: v.fin, done: v.finished, simple: false,
-          phase: reduceMotion ? 0 : v.elapsed / 1000, sweep: !reduceMotion && v.running,
+          sec: reduceMotion ? null : v.elapsed / 1000, tot: v.total / 1000, phase: reduceMotion ? 0 : v.elapsed / 1000, sweep: !reduceMotion && v.running,
           shock: finishAt && !reduceMotion ? (now - finishAt) / 1400 : 0 };
-        const k = [sz.W, sz.H, sz.dpr, s.toFixed(4), st.marks.join(','), st.urgent, st.done, st.phase.toFixed(2), st.sweep, st.shock.toFixed(3)].join('|');
+        const k = [sz.W, sz.H, sz.dpr, s.toFixed(4), st.marks.join(','), st.urgent, st.done, st.phase.toFixed(2), st.sweep, Math.min(3, st.shock).toFixed(3)].join('|');
         if (k === key) return;
         key = k;
         const c = main.getContext('2d'); c.setTransform(sz.dpr, 0, 0, sz.dpr, 0, 0); c.clearRect(0, 0, sz.W, sz.H);
@@ -6223,7 +6265,7 @@ const Themes = (() => {
       const cs = getComputedStyle(document.documentElement), t = n => cs.getPropertyValue('--rn-' + n).trim(), o = {};
       for (const k of ['sky1', 'sky2', 'wall', 'frame', 'sill', 'shade', 'lamp', 'glow', 'moon', 'cat', 'bokeh1', 'bokeh2']) o[k] = t(k);
       o.phase = PHASE[t('phase')] ?? 1; o.stripes = parseFloat(t('stripes')) || 0;
-      o.night = Color.mix(o.sky1, '#000000', 0.45);
+      o.night = Color.mix(o.sky1, '#000000', 0.45); o.eye = t('eye') || '#e6c65e';
       return o;
     }
     function layout(W, H) {                                              // a window with wall around it, a sill, and a deep desk in front
@@ -6317,14 +6359,22 @@ const Themes = (() => {
         return p;
       }) };
     }
+    /* the stretch: it stays lying down. The front paw slides out, the shoulders sink, the rump lifts a little and the head tips up */
+    const STRETCH = (() => { const A = lookPose(1), P = A.pts.map(p => [...p]); for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 8, 21, 22, 23]) { P[i][0] += 1.5; P[i][1] += 1.0; }
+      P[9] = [3.9, -9.2]; P[10] = [-0.9, -10.5]; P[11] = [-6.1, -11.5]; P[12] = [-10.3, -8.7]; P[17] = [7, 0]; P[18] = [17.2, -0.15]; P[19] = [17.3, -1.35]; P[20] = [12.9, -1.95]; P[21] = [12.0, -3.0]; return { pts: P, tail: [-11, -1.8, -1.5, 0.3, 10.2, -1.4, 1.5] }; })();
     /** the pose for this moment: asleep and breathing; in the last few seconds it quietly raises its head to look outside */
     function catPose(v, now, t) {
-      if (v.finished) return lookPose(1);
+      if (v.finished) {                                                   // the lamp clicks off, the cat gets up for a long stretch, then settles to watch the moon
+        const s = offAt && !reduceMotion ? (now - offAt) / 1000 : 99, w = s < 99 ? smooth((s - 1) / 1.9) * (1 - smooth((s - 4.2) / 2.2)) : 0;
+        if (w <= 0) return lookPose(1);
+        const A = lookPose(1), q = Math.round(w * 60) / 60, reach = 0;
+        return { tail: A.tail.map((n, i) => lerp(n, STRETCH.tail[i], q)), pts: A.pts.map((p, i) => [lerp(p[0], STRETCH.pts[i][0] + (i > 16 && i < 21 ? reach : 0), q), lerp(p[1], STRETCH.pts[i][1], q), p[2]]) };
+      }
       const rem = v.started ? v.rem : Infinity, w = smooth((6000 - rem) / 3200);
       let pose = lookPose(w);
       if (!reduceMotion && w < 1) {                                       // slow breathing while asleep: the back rises and falls
-        const b = 1 + 0.02 * Math.sin(t * 1.9) * (1 - w);
-        pose = { ...pose, pts: pose.pts.map((pt, i) => (i >= 9 && i <= 13 ? [pt[0], pt[1] * b, pt[2]] : pt)) };
+        const b = 1 + 0.02 * Math.round(Math.sin(t * 1.9) * 12) / 12 * (1 - w), ear = pulse(t, 17, 5, 0.35) + pulse(t, 17, 4.5, 0.3), tip = pulse(t, 23, 12, 1.6) * (1 - w);   // now and then an ear flicks, or the tip of the tail lifts
+        const q = x => Math.round(x * 12) / 12, T = pose.tail; pose = { tail: [T[0], T[1], T[2], T[3], T[4] - 0.8 * q(tip), T[5] - 2.6 * q(tip), T[6]], pts: pose.pts.map((pt, i) => (i >= 9 && i <= 13 ? [pt[0], pt[1] * b, pt[2]] : i === 6 ? [pt[0] - 0.9 * q(ear), pt[1] + 0.5 * q(ear), pt[2]] : pt)) };
       }
       return pose;
     }
@@ -6350,7 +6400,7 @@ const Themes = (() => {
       for (const cv of ['cut', 'mask']) {
         let e = cv === 'cut' ? cut : mask;
         if (!e) { e = document.createElement('canvas'); if (cv === 'cut') cut = e; else mask = e; }
-        if (e.width !== main.width || e.height !== main.height) { e.width = main.width; e.height = main.height; }
+        if (e.width !== c.canvas.width || e.height !== c.canvas.height) { e.width = c.canvas.width; e.height = c.canvas.height; }
       }
       const m = mask.getContext('2d'); m.setTransform(dpr, 0, 0, dpr, 0, 0); m.clearRect(0, 0, L.W, L.H); m.fillStyle = '#000'; catShape(m, P, x, y, k);
       const o = cut.getContext('2d'); o.setTransform(dpr, 0, 0, dpr, 0, 0); o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, L.W, L.H);
@@ -6388,7 +6438,7 @@ const Themes = (() => {
         c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.5 * (1 - lamp); c.drawImage(mask, 0, 0); c.restore();
       }
     }
-    const catAt = L => { const k = L.u * 1.3; return { k, x: Math.max(L.W * 0.16, L.dL + k * 12.6), y: L.sillY }; };
+    const catAt = L => { if (L.cat) return L.cat; const k = L.u * 1.3; return { k, x: Math.max(L.W * 0.16, L.dL + k * 12.6), y: L.sillY }; };
     function drawCat(c, L, st, dpr) {
       const K = col, P = st.cat, { k, x, y } = catAt(L);
       let g = c.createRadialGradient(x, y, 0, x, y, k * 13); g.addColorStop(0, rgba('#000000', 0.38)); g.addColorStop(1, rgba('#000000', 0));   // soft contact shadow
@@ -6398,7 +6448,7 @@ const Themes = (() => {
       c.fillStyle = g; catShape(c, P, x, y, k);
       drawFur(c, L, P, x, y, k, dpr, st.lamp);
       if (!cut) cut = document.createElement('canvas');                  // rim light: moonlight from the window behind, lamplight from the right
-      if (cut.width !== main.width || cut.height !== main.height) { cut.width = main.width; cut.height = main.height; }
+      if (cut.width !== c.canvas.width || cut.height !== c.canvas.height) { cut.width = c.canvas.width; cut.height = c.canvas.height; }
       const o = cut.getContext('2d');
       for (const [hex, a, dx, dy] of [[K.moon, 0.55, 0.25 * k, 0.6 * k], [K.lamp, 0.5 * st.lamp, -0.55 * k, 0.12 * k]]) {
         if (a < 0.02) continue;
@@ -6503,7 +6553,7 @@ const Themes = (() => {
 
     /* a pothos trailing down from the top-left corner of the window, swaying a touch */
     function drawVine(c, L, st, t) {
-      const u = L.o, K = col, x0 = L.winL + u * 3, y0 = L.winT - L.fw * 0.5, len = L.gh * 0.36;
+      const u = L.o, K = { ...col, wall: Color.mix(col.wall, col.night, 0.5 * (1 - st.lamp)) }, x0 = L.winL + u * 3, y0 = L.winT - L.fw * 0.5, len = L.gh * 0.36;
       const leaf = Color.mix('#4f8a4a', K.wall, 0.35), leafLit = Color.mix(leaf, K.lamp, 0.25 * st.lamp), stem = Color.mix('#3d6b3a', K.wall, 0.4);
       for (const [dx, lenK, ph] of [[0, 1, 0], [u * 3.2, 0.72, 1.7], [-u * 1.2, 0.5, 3.1]]) {
         const sway = Math.sin(t * 0.5 + ph) * u * 0.6, n = Math.round(7 * lenK) + 2, pts = [];
@@ -6519,103 +6569,59 @@ const Themes = (() => {
         });
       }
     }
-    /* ---------- the whole scene ---------- */
+    /* ---------- the whole scene, in layers: outside (behind the glass) → drops on the glass → room → cat → digits' hush. Only what moves is redrawn ---------- */
     /** st: { s, lamp, filament, marks, t, cat, scrim, simple } */
-    function scene(c, W, H, st, dpr) {
-      if (st.simple) { drawMiniMoon(c, W, H, st); return; }
-      const K = col, L = layout(W, H), u = L.u, t = st.t, simple = false;
-      const gx = L.winL, gy = L.winT, gw = L.gw, gh = L.gh;
-      // the room: a dim wall
-      c.fillStyle = K.wall; c.fillRect(0, 0, W, H);
-      // outside, through the glass
-      c.save(); c.beginPath(); c.rect(gx, gy, gw, gh); c.clip();
-      let g = c.createLinearGradient(0, gy, 0, gy + gh); g.addColorStop(0, K.sky1); g.addColorStop(1, K.sky2);
-      c.fillStyle = g; c.fillRect(gx, gy, gw, gh);
-      const M = moonAt(L, st.s);
-      if (!simple) {                                                      // the way still to go: a faint dotted arc, with a star at each switch
-        c.fillStyle = rgba(K.moon, 0.2);
-        const stepS = Math.max(0.012, u * 2.6 / Math.max(1, gw));
-        for (let s = st.s + stepS * 1.8; s < 1; s += stepS) { const p = moonAt(L, s); c.beginPath(); c.arc(p.x, p.y, Math.max(0.7, u * 0.28), 0, 6.2832); c.fill(); }
-        c.fillStyle = rgba(K.moon, 0.75);
-        for (const m of st.marks) {
-          if (m <= st.s) continue;
-          const p = moonAt(L, m), r = Math.max(2.5, u * 1.2);
-          c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, rr = i % 2 ? r * 0.32 : r; c.lineTo(p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr); } c.closePath(); c.fill();
+    const layer = () => { const cv = document.createElement('canvas'); return { cv, c: cv.getContext('2d'), k: '' }; };
+    const outside = layer(), cats = new Map(), room = layer(), veil = layer();
+    const fit = (l, w, h, d) => { const W = Math.max(1, Math.ceil(w * d)), H = Math.max(1, Math.ceil(h * d)); if (l.cv.width !== W || l.cv.height !== H) { l.cv.width = W; l.cv.height = H; } l.c.setTransform(d, 0, 0, d, 0, 0); l.c.clearRect(0, 0, w, h); return l.c; };
+    let CITY = null, cityKey = '';
+    function city(L) {                                                   // two rows of buildings; each window knows when it goes dark
+      const k = [L.gw | 0, L.gh | 0].join(); if (k === cityKey) return CITY; cityKey = k; CITY = [];
+      for (const [row, lo, hi, w0] of [[0, 0.16, 0.2, 6], [1, 0.06, 0.17, 7]]) for (let x = -L.u * 2, i = 0; x < L.gw; i++) {
+        const id = i + row * 100, w = L.u * (w0 + 7 * rnd(id, 51)), h = L.gh * (lo + hi * rnd(id, 52)), win = [], cw = L.u * 1.7, ch = L.u * 2.3;
+        for (let a = 0; (a + 1) * cw < w - L.u * 0.6; a++) for (let b = 0; (b + 1) * ch < h - L.u; b++) if (rnd(id * 37 + a * 7 + b, 53) > 0.52) win.push([x + L.u * 0.8 + a * cw, L.gh - h + L.u * 1.2 + b * ch, rnd(id * 41 + a * 11 + b, 54), rnd(id * 43 + a + b * 5, 55)]);
+        CITY.push({ row, x, w, h, win, top: rnd(id, 56) }); x += w + L.u * (row ? 0.4 : 1.6);
+      }
+      return CITY;
+    }
+    function drawOutside(L, st, d) {                                      // the night beyond the glass, in window coordinates
+      const c = fit(outside, L.gw, L.gh, d), K = col, u = L.u, gw = L.gw, gh = L.gh, t = st.t;
+      let g = c.createLinearGradient(0, 0, 0, gh); g.addColorStop(0, K.sky1); g.addColorStop(1, K.sky2); c.fillStyle = g; c.fillRect(0, 0, gw, gh);
+      c.save(); c.translate(-L.winL, -L.winT);
+      const M = moonAt(L, st.s), stepS = Math.max(0.012, u * 2.6 / Math.max(1, gw));
+      c.fillStyle = rgba(K.moon, 0.2);                                    // the way still to go: a faint dotted arc, with a star at each switch
+      for (let s = st.s + stepS * 1.8; s < 1; s += stepS) { const p = moonAt(L, s); c.beginPath(); c.arc(p.x, p.y, Math.max(0.7, u * 0.28), 0, 6.2832); c.fill(); }
+      c.fillStyle = rgba(K.moon, 0.75);
+      for (const m of st.marks) { if (m <= st.s) continue; const p = moonAt(L, m), r = Math.max(2.5, u * 1.2); c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, rr = i % 2 ? r * 0.32 : r; c.lineTo(p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr); } c.closePath(); c.fill(); }
+      drawMoon(c, M, K, true); c.restore();
+      const mx = M.x - L.winL, my = M.y - L.winT;
+      for (let i = 0; i < 6; i++) {                                        // clouds, edged with moonlight as they pass it
+        const span = gw * 1.8, x = -gw * 0.4 + ((rnd(i, 41) * span + t * u * (0.5 + 0.3 * rnd(i, 43))) % span), y = gh * (0.08 + 0.09 * i), rw = u * (15 + 14 * rnd(i, 42)), near = Math.max(0, 1 - Math.hypot(x - mx, (y - my) * 2) / (u * 34));
+        for (let j = 0; j < 4; j++) {
+          const jx = x + (rnd(i * 5 + j, 44) - 0.5) * rw * 1.7, jy = y + (rnd(i * 5 + j, 45) - 0.5) * u * 4.5, r = rw * (0.5 + 0.4 * rnd(i * 5 + j, 46));
+          c.save(); c.translate(jx, jy); c.scale(1, 0.3); g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, rgba(Color.mix(K.sky2, K.moon, 0.16 + 0.34 * near), 0.26)); g.addColorStop(1, rgba(K.sky2, 0));
+          c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, 6.2832); c.fill(); c.restore();
         }
       }
-      // the moon: a halo, a softly shaded disc in the chosen phase, a few faint maria
-      drawMoon(c, M, K, true);
-      // slow clouds drifting across (and over the moon)
-      const drift = reduceMotion ? 0 : t;
-      for (let i = 0; i < (simple ? 1 : 3); i++) {
-        const span = gw * 1.6, cx = gx - gw * 0.3 + ((rnd(i, 41) * span + drift * u * (0.5 + 0.35 * i)) % span), cy = gy + gh * (0.14 + 0.2 * i), rw = u * (26 + 10 * rnd(i, 42));
-        c.save(); c.translate(cx, cy); c.scale(1, 0.26);
-        g = c.createRadialGradient(0, 0, 0, 0, 0, rw); g.addColorStop(0, rgba(Color.mix(K.sky2, K.moon, 0.28), 0.22)); g.addColorStop(1, rgba(K.sky2, 0));
-        c.fillStyle = g; c.beginPath(); c.arc(0, 0, rw, 0, 6.2832); c.fill(); c.restore();
+      for (const b of city(L)) {                                          // the city goes to sleep, window by window, as time passes
+        const base = b.row ? Color.mix(K.sky1, '#000000', 0.42) : Color.mix(K.sky1, K.sky2, 0.55); g = c.createLinearGradient(0, gh - b.h, 0, gh); g.addColorStop(0, base); g.addColorStop(1, Color.mix(base, K.sky2, 0.45));
+        c.fillStyle = g; c.fillRect(b.x, gh - b.h, b.w, b.h);
+        if (b.top > 0.72) { const ax = b.x + b.w * 0.6, ay = gh - b.h - u * 5; c.fillRect(ax, ay, Math.max(0.8, u * 0.3), u * 5); if (Math.sin(t * 1.6 + b.x) > 0) { c.fillStyle = rgba('#ff6a5a', 0.9); c.beginPath(); c.arc(ax + u * 0.15, ay, u * 0.5, 0, 6.2832); c.fill(); } }
+        else if (b.top > 0.55) c.fillRect(b.x + b.w * 0.2, gh - b.h - u * 1.6, b.w * 0.4, u * 1.7);
+        for (const [x, y, off, hue] of b.win) { const a = Math.max(0, Math.min(1, (1 - off * 0.94 - st.s) * 25)); if (a <= 0) continue; c.fillStyle = rgba(hue > 0.8 ? K.bokeh2 : K.bokeh1, a * (b.row ? 0.85 : 0.45)); c.fillRect(x, y, Math.max(0.8, u * 0.85), Math.max(0.9, u * 1.15)); }
       }
-      // a far, hazy skyline with a few lit windows
-      if (!simple) {
-        const base = gy + gh, city = Color.mix(K.sky1, '#000000', 0.2);
-        let x = gx - u * 2, i = 0;
-        while (x < gx + gw) {
-          const bw = u * (5 + 7 * rnd(i, 51)), bh = gh * (0.08 + 0.16 * rnd(i, 52));
-          c.fillStyle = rgba(city, 0.85); c.fillRect(x, base - bh, bw, bh);
-          c.fillStyle = rgba(K.bokeh1, 0.5);
-          for (let j = 0; j < 6; j++) if (rnd(i * 7 + j, 53) > 0.72) c.fillRect(x + u + rnd(i * 7 + j, 54) * (bw - u * 2), base - bh + u + rnd(i * 7 + j, 55) * (bh - u * 2), Math.max(1, u * 0.55), Math.max(1, u * 0.55));
-          x += bw + u * 0.4; i++;
-        }
-        g = c.createLinearGradient(0, base - gh * 0.3, 0, base); g.addColorStop(0, rgba(K.sky2, 0)); g.addColorStop(1, rgba(K.sky2, 0.55));
-        c.fillStyle = g; c.fillRect(gx, base - gh * 0.3, gw, gh * 0.3);
+      for (let i = 0; i < 7; i++) {                                        // out-of-focus street lights
+        const x = gw * (0.05 + 0.9 * rnd(i, 61)), y = gh * (0.84 + 0.12 * rnd(i, 62)), r = u * (2 + 2.8 * rnd(i, 63)), a = 0.2 + 0.07 * Math.sin(t * 0.6 + i * 1.7), hue = rnd(i, 64) > 0.35 ? K.bokeh1 : K.bokeh2;
+        g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(hue, a)); g.addColorStop(0.75, rgba(hue, a * 0.8)); g.addColorStop(1, rgba(hue, 0)); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill();
       }
-      // out-of-focus city lights (bokeh): the gradient is the blur
-      for (let i = 0; i < (simple ? 3 : 8); i++) {
-        const bx = gx + gw * (0.06 + 0.88 * rnd(i, 61)), by = gy + gh * (0.62 + 0.3 * rnd(i, 62)), br = u * (2.4 + 3.2 * rnd(i, 63));
-        const hue = rnd(i, 64) > 0.4 ? K.bokeh1 : K.bokeh2, a = 0.2 + 0.12 * (reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t * 0.6 + i * 1.7));
-        g = c.createRadialGradient(bx, by, 0, bx, by, br); g.addColorStop(0, rgba(hue, a)); g.addColorStop(0.6, rgba(hue, a * 0.7)); g.addColorStop(1, rgba(hue, 0));
-        c.fillStyle = g; c.beginPath(); c.arc(bx, by, br, 0, 6.2832); c.fill();
-      }
-      // rain falling outside: two depths, slightly wind-blown
-      const fall = reduceMotion ? 0 : t;
-      c.lineCap = 'round';
-      for (const [n, len, speed, a, lw, seed] of simple ? [[14, 5, 1.6, 0.16, 0.6, 71]] : [[70, 4, 1.7, 0.1, 0.7, 71], [28, 9, 2.4, 0.16, 1, 72]]) {
-        c.strokeStyle = rgba(Color.mix(K.moon, K.sky2, 0.45), a); c.lineWidth = Math.max(0.6, lw * u * 0.3); c.beginPath();
-        for (let i = 0; i < n; i++) {
-          const l = u * len * (0.7 + 0.6 * rnd(i, seed + 3)), y = gy - l + ((rnd(i, seed) * (gh + l) + fall * gh * speed * (0.8 + 0.4 * rnd(i, seed + 1))) % (gh + l));
-          const x = gx + rnd(i, seed + 2) * gw + (y - gy) * 0.1;
-          c.moveTo(x, y); c.lineTo(x + l * 0.12, y + l);
-        }
-        c.stroke();
-      }
-      // condensation fogging the bottom of the pane
-      g = c.createLinearGradient(0, gy + gh * 0.78, 0, gy + gh); g.addColorStop(0, rgba(K.moon, 0)); g.addColorStop(1, rgba(K.moon, 0.08));
-      c.fillStyle = g; c.fillRect(gx, gy + gh * 0.78, gw, gh * 0.22);
-      // the glass: beaded droplets, and a few that slide down leaving a trail
-      c.drawImage(glassLayer(L, dpr, simple), gx, gy, gw, gh);
-      if (!simple) {
-        for (let i = 0; i < 7; i++) {
-          const sp = gh * (0.05 + 0.07 * rnd(i, 81)), tt = fall + 0.45 * Math.sin(fall * 1.3 + i * 2.3) / 1.3;
-          const y = gy - u * 4 + ((rnd(i, 82) * gh * 1.3 + tt * sp) % (gh * 1.3)), x = gx + gw * (0.04 + 0.92 * rnd(i, 83)) + Math.sin(y * 0.05 + i) * u * 0.5;
-          const r = u * (0.55 + 0.35 * rnd(i, 84)), trail = u * (8 + 10 * rnd(i, 85));
-          g = c.createLinearGradient(0, y - trail, 0, y); g.addColorStop(0, rgba(K.moon, 0)); g.addColorStop(1, rgba(K.moon, 0.2));
-          c.strokeStyle = g; c.lineWidth = r * 0.55; c.beginPath(); c.moveTo(x - Math.sin((y - trail) * 0.05 + i) * u * 0.2, y - trail); c.lineTo(x, y - r); c.stroke();
-          c.fillStyle = rgba(K.night, 0.35); c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill();
-          c.strokeStyle = rgba(K.moon, 0.38); c.lineWidth = r * 0.4; c.beginPath(); c.arc(x, y + r * 0.1, r * 0.7, 0.3, Math.PI - 0.3); c.stroke();
-          c.fillStyle = rgba('#ffffff', 0.6); c.beginPath(); c.arc(x - r * 0.35, y - r * 0.35, r * 0.28, 0, 6.2832); c.fill();
-        }
-      }
-      // the lamp's reflection in the glass, and a faint sheen across it
-      if (st.lamp > 0.01) {
-        const G = lampGeom(L), rx = G.mouth[0] - u * 3, ry = G.mouth[1] - u * 4;
-        g = c.createRadialGradient(rx, ry, 0, rx, ry, u * 9); g.addColorStop(0, rgba(K.lamp, 0.16 * st.lamp)); g.addColorStop(1, rgba(K.lamp, 0));
-        c.fillStyle = g; c.beginPath(); c.arc(rx, ry, u * 9, 0, 6.2832); c.fill();
-      }
-      g = c.createLinearGradient(gx, gy, gx + gw * 0.6, gy + gh); g.addColorStop(0, rgba('#ffffff', 0.05)); g.addColorStop(0.5, rgba('#ffffff', 0)); g.addColorStop(1, rgba('#ffffff', 0.02));
-      c.fillStyle = g; c.fillRect(gx, gy, gw, gh);
-      g = c.createLinearGradient(0, gy, 0, gy + u * 5); g.addColorStop(0, rgba('#000000', 0.35)); g.addColorStop(1, rgba('#000000', 0));   // shadow under the head of the frame
-      c.fillStyle = g; c.fillRect(gx, gy, gw, u * 5);
-      c.restore();
+    }
+    function drawRoom(L, st, dpr) {                                       // everything indoors that holds still, with a hole where the glass is
+      const c = fit(room, L.W, L.H, dpr), K = col, { u, W, H } = L, gx = L.winL, gy = L.winT, gw = L.gw, gh = L.gh, fw = L.fw; let g;
+      c.fillStyle = K.wall; c.beginPath(); c.rect(0, 0, W, H); c.rect(gx, gy, gw, gh); c.fill('evenodd');
+      if (st.lamp > 0.01) { const G = lampGeom(L), rx = G.mouth[0] - u * 3, ry = G.mouth[1] - u * 4; c.save(); c.beginPath(); c.rect(gx, gy, gw, gh); c.clip(); g = c.createRadialGradient(rx, ry, 0, rx, ry, u * 9); g.addColorStop(0, rgba(K.lamp, 0.16 * st.lamp)); g.addColorStop(1, rgba(K.lamp, 0)); c.fillStyle = g; c.fillRect(gx, gy, gw, gh); c.restore(); }
+      g = c.createLinearGradient(gx, gy, gx + gw * 0.6, gy + gh); g.addColorStop(0, rgba('#ffffff', 0.05)); g.addColorStop(0.5, rgba('#ffffff', 0)); g.addColorStop(1, rgba('#ffffff', 0.02)); c.fillStyle = g; c.fillRect(gx, gy, gw, gh);
+      g = c.createLinearGradient(0, gy, 0, gy + u * 5); g.addColorStop(0, rgba('#000000', 0.35)); g.addColorStop(1, rgba('#000000', 0)); c.fillStyle = g; c.fillRect(gx, gy, gw, u * 5);
       // the window frame and the sill
-      const fw = L.fw;
       c.fillStyle = K.frame;
       c.fillRect(gx - fw, gy - fw, gw + fw * 2, fw); c.fillRect(gx - fw, gy, fw, gh); c.fillRect(gx + gw, gy, fw, gh);
       c.fillStyle = rgba('#ffffff', 0.06); c.fillRect(gx - fw, gy - fw, gw + fw * 2, Math.max(1, fw * 0.25));
@@ -6664,31 +6670,86 @@ const Themes = (() => {
         c.fillStyle = Color.mix(wood, '#000000', 0.5); c.fillRect(dL, front, dR - dL, fe);                  // the thin front edge…
         c.fillStyle = rgba(K.lamp, 0.14 * st.lamp + 0.05); c.fillRect(dL, front, dR - dL, Math.max(1, u * 0.35));   // …catching a line of light
       }
-      // moonlight falling through the glass onto the sill
-      g = c.createRadialGradient(M.x, sy, 0, M.x, sy, u * 16); g.addColorStop(0, rgba(K.moon, 0.1 + 0.08 * (1 - st.lamp))); g.addColorStop(1, rgba(K.moon, 0));
-      c.save(); c.translate(0, sy); c.scale(1, 0.15); c.fillStyle = g; c.beginPath(); c.arc(M.x, 0, u * 16, 0, 6.2832); c.fill(); c.restore();
       drawLampLight(c, L, st);
-      drawVine(c, L, st, reduceMotion ? 0 : t);
-      drawDesk(c, L, st, reduceMotion ? 0 : t);
+      drawDesk(c, L, { ...st, simple: true }, 0);
       drawLampCone(c, L, st);
-      // with the lamp off, the room falls into moonlit dark (the glass stays lit)
-      if (st.lamp < 1) {
-        c.fillStyle = rgba(K.night, 0.5 * (1 - st.lamp));
-        c.beginPath(); c.rect(0, 0, W, H); c.rect(gx, gy, gw, gh); c.fill('evenodd');
+      if (st.lamp < 1) {                                                  // with the lamp off, the room falls into moonlit dark (the glass stays lit)
+        c.fillStyle = rgba(K.night, 0.5 * (1 - st.lamp)); c.beginPath(); c.rect(0, 0, W, H); c.rect(gx, gy, gw, gh); c.fill('evenodd');
         c.fillStyle = rgba(K.night, 0.18 * (1 - st.lamp)); c.fillRect(gx, gy, gw, gh);
       }
-      drawCat(c, L, st, dpr);                                            // after the dark: the cat dims itself, evenly
-      if (st.scrim) {                                                     // a soft, dark hush behind the digits so they always read
-        const { x, y, w, h } = st.scrim;
-        c.save(); c.translate(x + w / 2, y + h / 2); c.scale(1, h / w);
-        g = c.createRadialGradient(0, 0, 0, 0, 0, w * 0.62); g.addColorStop(0, rgba(K.night, 0.5)); g.addColorStop(0.6, rgba(K.night, 0.3)); g.addColorStop(1, rgba(K.night, 0));
-        c.fillStyle = g; c.beginPath(); c.arc(0, 0, w * 0.62, 0, 6.2832); c.fill(); c.restore();
-      }
-      // vignette and grain
-      g = c.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.35, W / 2, H * 0.45, Math.max(W, H) * 0.78);
-      g.addColorStop(0, rgba('#000000', 0)); g.addColorStop(1, rgba('#000000', 0.42));
-      c.fillStyle = g; c.fillRect(0, 0, W, H);
+    }
+    function drawVeil(L, st, dpr) {                                       // the hush behind the digits, a vignette and film grain
+      const c = fit(veil, L.W, L.H, dpr), K = col, { W, H } = L; let g;
+      if (st.scrim) { const { x, y, w, h } = st.scrim; c.save(); c.translate(x + w / 2, y + h / 2); c.scale(1, h / w); g = c.createRadialGradient(0, 0, 0, 0, 0, w * 0.62); g.addColorStop(0, rgba(K.night, 0.56)); g.addColorStop(0.6, rgba(K.night, 0.34)); g.addColorStop(1, rgba(K.night, 0)); c.fillStyle = g; c.beginPath(); c.arc(0, 0, w * 0.62, 0, 6.2832); c.fill(); c.restore(); }
+      g = c.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.35, W / 2, H * 0.45, Math.max(W, H) * 0.78); g.addColorStop(0, rgba('#000000', 0)); g.addColorStop(1, rgba('#000000', 0.42)); c.fillStyle = g; c.fillRect(0, 0, W, H);
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.07; c.fillStyle = c.createPattern(grainTile(), 'repeat'); c.fillRect(0, 0, W * dpr, H * dpr); c.restore();
+    }
+    /** a small face, placed from the head's own outline so it follows every pose: whiskers, and an eye that only shows once it opens at the end */
+    function drawFace(c, P, x, y, k, st) {
+      const n = P.pts[0], e = P.pts[7], f = P.pts[1], at = (a, b, d) => [x + (n[0] * a + e[0] * b + f[0] * d) * k, y + (n[1] * a + e[1] * b + f[1] * d) * k], wake = st.wake, K = col;
+      const [ex, ey] = at(0.42, 0.3, 0.28), [wx, wy] = at(0.8, 0.2, 0), pale = Color.mix(K.cat, K.moon, 0.62), r = k * 0.62;
+      c.lineCap = 'round'; c.strokeStyle = rgba(pale, 0.6); c.lineWidth = Math.max(0.5, k * 0.09);
+      for (const [a, l] of [[0.12, 3.1], [0.36, 2.8], [-0.12, 2.9]]) { c.beginPath(); c.moveTo(wx + k * 0.2, wy + a * k); c.quadraticCurveTo(wx + l * 0.55 * k, wy + (a - 0.12) * k, wx + l * k, wy + (a * 2.6 + 0.25) * k); c.stroke(); }
+      if (wake > 0.02) { const o = wake; c.fillStyle = K.eye; c.beginPath(); c.ellipse(ex, ey, r * 0.9, r * 0.8 * o, 0, 0, 6.2832); c.fill(); c.fillStyle = '#0c0a08'; c.beginPath(); c.ellipse(ex + r * 0.2, ey, r * 0.38, r * 0.74 * o, 0, 0, 6.2832); c.fill(); c.fillStyle = rgba('#ffffff', 0.9); c.beginPath(); c.arc(ex + r * 0.38, ey - r * 0.3 * o, r * 0.16, 0, 6.2832); c.fill(); }
+    }
+    const once = (l, k, f) => { if (l.k !== k) { l.k = k; f(); } };
+    const pulse = (t, per, at, len) => { const p = ((t + at) % per) / len; return p < 1 ? Math.sin(p * Math.PI) ** 2 : 0; };
+    function scene(c, W, H, st, dpr) {
+      if (st.simple) { drawMiniMoon(c, W, H, st); return; }
+      const K = col, L = layout(W, H), u = L.u, gx = L.winL, gy = L.winT, gw = L.gw, gh = L.gh, t = reduceMotion ? 0 : st.t, od = Math.min(dpr, 1.5), base = [W, H, dpr, K.sky1, K.cat, K.phase].join('|');
+      once(outside, [base, st.s.toFixed(3), st.marks.join(), Math.floor(t * 12)].join('|'), () => drawOutside(L, { ...st, t }, od));
+      c.save(); c.beginPath(); c.rect(gx, gy, gw, gh); c.clip();
+      c.drawImage(outside.cv, gx, gy, gw, gh);
+      const wetness = 1 - (st.dry || 0);                                  // the rain lets up after zero
+      // rain falling outside: two depths, slightly wind-blown
+      const fall = reduceMotion ? 0 : t;
+      c.lineCap = 'round';
+      for (const [n, len, speed, a, lw, seed] of [[70, 4, 1.7, 0.1, 0.7, 71], [28, 9, 2.4, 0.16, 1, 72]]) {
+        c.strokeStyle = rgba(Color.mix(K.moon, K.sky2, 0.45), a * wetness); c.lineWidth = Math.max(0.6, lw * u * 0.3); c.beginPath();
+        for (let i = 0; i < n; i++) {
+          const l = u * len * (0.7 + 0.6 * rnd(i, seed + 3)), y = gy - l + ((rnd(i, seed) * (gh + l) + fall * gh * speed * (0.8 + 0.4 * rnd(i, seed + 1))) % (gh + l));
+          const x = gx + rnd(i, seed + 2) * gw + (y - gy) * 0.1;
+          c.moveTo(x, y); c.lineTo(x + l * 0.12, y + l);
+        }
+        c.stroke();
+      }
+      // condensation fogging the bottom of the pane
+      let g = c.createLinearGradient(0, gy + gh * 0.78, 0, gy + gh); g.addColorStop(0, rgba(K.moon, 0)); g.addColorStop(1, rgba(K.moon, 0.08));
+      c.fillStyle = g; c.fillRect(gx, gy + gh * 0.78, gw, gh * 0.22);
+      // the glass: beaded droplets, and a few that slide down leaving a trail
+      c.drawImage(glassLayer(L, dpr, false), gx, gy, gw, gh);
+      {
+        for (let i = 0; i < 7; i++) {
+          const sp = gh * (0.05 + 0.07 * rnd(i, 81)), tt = fall + 0.45 * Math.sin(fall * 1.3 + i * 2.3) / 1.3;
+          const y = gy - u * 4 + ((rnd(i, 82) * gh * 1.3 + tt * sp) % (gh * 1.3)), x = gx + gw * (0.04 + 0.92 * rnd(i, 83)) + Math.sin(y * 0.05 + i) * u * 0.5;
+          const r = u * (0.55 + 0.35 * rnd(i, 84)), trail = u * (8 + 10 * rnd(i, 85));
+          g = c.createLinearGradient(0, y - trail, 0, y); g.addColorStop(0, rgba(K.moon, 0)); g.addColorStop(1, rgba(K.moon, 0.2));
+          c.strokeStyle = g; c.lineWidth = r * 0.55; c.beginPath(); c.moveTo(x - Math.sin((y - trail) * 0.05 + i) * u * 0.2, y - trail); c.lineTo(x, y - r); c.stroke();
+          c.fillStyle = rgba(K.night, 0.35); c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill();
+          c.strokeStyle = rgba(K.moon, 0.38); c.lineWidth = r * 0.4; c.beginPath(); c.arc(x, y + r * 0.1, r * 0.7, 0.3, Math.PI - 0.3); c.stroke();
+          c.fillStyle = rgba('#ffffff', 0.6); c.beginPath(); c.arc(x - r * 0.35, y - r * 0.35, r * 0.28, 0, 6.2832); c.fill();
+        }
+      }
+      c.restore();
+      once(room, [base, st.lamp].join('|'), () => drawRoom(L, st, dpr));
+      c.drawImage(room.cv, 0, 0, W, H);
+      const M = moonAt(L, st.s), sy = L.sillY;                            // moonlight through the glass, onto the desk
+      c.save(); c.translate(0, sy); c.scale(1, 0.15); g = c.createRadialGradient(M.x, 0, 0, M.x, 0, u * 18); g.addColorStop(0, rgba(K.moon, 0.1)); g.addColorStop(1, rgba(K.moon, 0)); c.fillStyle = g; c.beginPath(); c.arc(M.x, 0, u * 18, 0, 6.2832); c.fill(); c.restore();
+      drawVine(c, L, st, t);
+      const G = lampGeom(L), o = L.o, mugX = G.land[0] - o * 10.5, mugY = sy - o * 4.8;   // steam that curls and thins; the tea cools as time passes
+      for (let i = 0; i < 14; i++) { const p = (t * 0.13 + i / 14) % 1, x = mugX + Math.sin(p * 5 + t * 0.5 + (i % 2) * 2.4) * o * 1.9 * p, y = mugY - p * o * 13, r = o * (0.5 + 2.1 * p), a = Math.sin(p * Math.PI) * 0.15 * (1 - 0.7 * st.s); g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba('#fff3e2', a)); g.addColorStop(1, rgba('#fff3e2', 0)); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); }
+      if (st.lamp > 0.01) for (let i = 0; i < 16; i++) {                   // dust floating through the lamplight
+        const p = rnd(i, 111), w = (rnd(i, 112) - 0.5) * 2 * (0.6 + p), x = G.mouth[0] + (G.land[0] - G.mouth[0]) * p + w * o * 3.6 + Math.sin(t * 0.3 + i) * o, y = G.mouth[1] + (G.land[1] - G.mouth[1] - o * 4) * p + Math.cos(t * 0.23 + i * 2) * o * 0.9;
+        c.fillStyle = rgba(K.lamp, 0.5 * st.lamp * (0.35 + 0.65 * Math.sin(t * 0.7 + i * 1.9) ** 2)); c.beginPath(); c.arc(x, y, Math.max(0.5, o * 0.16), 0, 6.2832); c.fill();
+      }
+      if (st.filament > 0.01) { const b = G.at(5.6); g = c.createRadialGradient(b[0], b[1], 0, b[0], b[1], o * 3.6); g.addColorStop(0, rgba('#ffd9a8', 0.5 * st.filament)); g.addColorStop(1, rgba('#ff8a3c', 0)); c.fillStyle = g; c.beginPath(); c.arc(b[0], b[1], o * 3.6, 0, 6.2832); c.fill(); }
+      const A = catAt(L), k = A.k, bw = k * 40, bh = k * 27, P = st.cat;    // the cat, redrawn only when it moves
+      const ck = [base, st.lamp, P.pts[0].join(), P.pts[6].join(), P.pts[10][1].toFixed(2), P.tail[5].toFixed(2), Math.round(st.wake * 12)].join('|');
+      let cat = cats.get(ck);                                             // each breath is the same few pictures, so keep them
+      if (!cat) { if (cats.size > 48) cats.clear(); cat = layer(); cats.set(ck, cat); const cc = fit(cat, bw, bh, dpr); drawCat(cc, { ...L, W: bw, H: bh, cat: { k, x: k * 20, y: k * 24 } }, st, dpr); drawFace(cc, P, k * 20, k * 24, k, st); }
+      c.drawImage(cat.cv, A.x - k * 20, A.y - k * 24, bw, bh);
+      once(veil, [base, st.scrim && [st.scrim.x | 0, st.scrim.y | 0, st.scrim.w | 0].join()].join('|'), () => drawVeil(L, st, dpr));
+      c.drawImage(veil.cv, 0, 0, W, H);
     }
     function shareFor(v, now) {
       let s = v.share(edgeFor(v));
@@ -6704,16 +6765,16 @@ const Themes = (() => {
       return [since < 70 ? 1 : 0, since < 70 ? 0 : Math.max(0, 1 - (since - 70) / 800)];
     }
     return {
-      invalidate() { col = null; key = ''; miniKey = ''; for (const g in glasses) glasses[g].k = ''; },
+      invalidate() { col = null; key = ''; miniKey = ''; for (const g in glasses) glasses[g].k = ''; cats.clear(); for (const l of [outside, room, veil]) l.k = ''; },
       onAdjust() { if (!reduceMotion) kick = true; },
       onFinish() { offAt = performance.now(); },
       draw(v) {
         const sz = fitCanvas(main, v.win);
         if (!sz) return;
         if (!col) col = colors();
-        const now = performance.now(), s = shareFor(v, now), [lamp, filament] = lampFor(v, now), t = v.elapsed / 1000;
+        const now = performance.now(), s = shareFor(v, now), [lamp, filament] = lampFor(v, now), since = offAt && v.finished && !reduceMotion ? (now - offAt) / 1000 : v.finished ? 99 : 0, dry = smooth((since - 1.5) / 7), t = v.elapsed / 1000 + (since < 9 ? since - since * since / 18 : since < 99 ? 4.5 : 0);
         const cat = catPose(v, now, t);
-        const st = { s, lamp, filament, marks: v.switchShares(), t, cat, simple: false, scrim: null };
+        const st = { s, lamp, filament, marks: v.switchShares(), t, cat, dry, wake: v.finished ? smooth((since - 5.2) / 1.1) : 0, simple: false, scrim: null };
         const wr = main.getBoundingClientRect(), cr = clock.getBoundingClientRect(), cs = getComputedStyle(clock), fs = parseFloat(cs.fontSize) || 40;
         const c = main.getContext('2d');
         c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
@@ -6812,7 +6873,7 @@ const Themes = (() => {
       paletteTokens: holoTokens,
       music: { set: 'ambient', first: 'deepspace' }, tempo: 'steady', cues: 'hud',   // deep ambient drones that never speed up; soft interface tones
       banners: { oneMin: '1 min remaining', turn: n => `Turn ${n}` },
-      confetti: { shape: 'spark', colors: t => [t('--sf-hi'), t('--sf-ice'), t('--sf-hi'), '#ffffff', t('--sf-ice')] },
+      confetti: { shape: 'none', colors: () => [] },                                 // no burst: the ring itself breaks into dust
       renderer: HoloRenderer() },
     { id: 'rain', label: 'Cozy Rain',
       colors: null, font: false,
