@@ -5220,7 +5220,8 @@ const Themes = (() => {
       g = c.createLinearGradient(0, sy - R, 0, sy + R);
       g.addColorStop(0, K.sun1); g.addColorStop(0.5, K.sun2); g.addColorStop(1, hot ? K.hot : K.sun3);
       c.fillStyle = g; c.beginPath(); c.rect(W / 2 - R, sy - R, 2 * R, 2 * R);
-      for (let k = 0; k < 5; k++) c.rect(W / 2 - R, sy + R * (0.1 + k * 0.18), 2 * R, R * (0.03 + k * 0.028));
+      const roll = st.t ? (st.t * 0.09) % 1 : 0;                          // the stripes slide down the sun, opening as they go
+      for (let k = 0; k < 6; k++) { const q = (k - 1 + roll) / 5; if (q > 0) c.rect(W / 2 - R, sy + R * (0.06 + q * 0.94), 2 * R, R * 0.155 * q); }
       c.fill('evenodd');
       c.restore();
       if (!simple) {                                                     // a low ridge the sun sinks behind
@@ -5231,15 +5232,32 @@ const Themes = (() => {
       }
       g = c.createLinearGradient(0, hz, 0, H); g.addColorStop(0, Color.mix(K.floor, '#000000', 0.5 * dusk)); g.addColorStop(1, Color.mix(K.bg, '#000000', 0.4 * dusk));
       c.fillStyle = g; c.fillRect(0, hz, W, H - hz);
+      if (!simple) {                                                     // the sun's reflection, broken up like light on wet road; it fades as the sun sets
+        const up = Math.max(0, Math.min(1, (hz - (sy - R)) / (2 * R))), D = H - hz, n = 26;
+        c.save(); c.beginPath(); c.rect(0, hz, W, D); c.clip(); c.globalCompositeOperation = 'lighter';
+        const gg = c.createRadialGradient(W / 2, hz, 0, W / 2, hz, W * 0.42); gg.addColorStop(0, rgba(K.sun3, 0.5 * up)); gg.addColorStop(1, rgba(K.sun3, 0)); c.fillStyle = gg; c.save(); c.translate(0, hz); c.scale(1, 0.75); c.translate(0, -hz); c.fillRect(0, hz, W, W); c.restore();
+        for (let k = 0; k < n; k++) {
+          const f = (k + 0.5) / n, y = hz + D * f * f * 0.98, th = Math.max(1, D * 0.036 * (0.35 + f)), wob = Math.sin((st.t || 0) * 1.7 + k * 1.9) * 0.16 + Math.sin((st.t || 0) * 0.9 + k * 3.1) * 0.1, w = R * (0.95 + wob) * (1 - 0.35 * f) * Math.min(1, up * 1.6 + 0.05);
+          c.fillStyle = rgba(Color.mix(K.sun2, K.sun3, f), 0.62 * up * Math.pow(1 - f, 1.4) * (0.75 + 0.25 * Math.sin((st.t || 0) * 2.3 + k * 2.7))); c.beginPath(); c.roundRect ? c.roundRect(W / 2 - w + R * wob * 0.5, y, 2 * w, th, th / 2) : c.rect(W / 2 - w, y, 2 * w, th); c.fill();
+        }
+        c.restore();
+        if (st.star > 0 && st.star < 1) {                                  // a shooting star as each minute passes
+          const p = st.star, e = 1 - (1 - p) * (1 - p), x0 = W * (st.starN % 2 ? 0.94 : 0.06), dir = st.starN % 2 ? -1 : 1, x = x0 + dir * W * 0.66 * e, y = H * 0.05 + H * 0.2 * e, len = W * 0.22 * Math.sin(p * Math.PI);
+          c.save(); const tg = c.createLinearGradient(x, y, x - dir * len, y - len * 0.3 * H / W * 1.6); tg.addColorStop(0, rgba('#ffffff', 1 - p * p)); tg.addColorStop(0.25, rgba(K.cyan, 0.75 * (1 - p))); tg.addColorStop(1, rgba(K.cyan, 0));
+          c.strokeStyle = tg; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.lineTo(x - dir * len, y - len * 0.3 * H / W * 1.6); c.stroke();
+          const sg = c.createRadialGradient(x, y, 0, x, y, 13); sg.addColorStop(0, rgba('#ffffff', 1 - p * p)); sg.addColorStop(0.3, rgba(K.cyan, 0.6 * (1 - p))); sg.addColorStop(1, rgba(K.cyan, 0)); c.fillStyle = sg; c.fillRect(x - 13, y - 13, 26, 26); c.restore();
+        }
+      }
       // grid: converging verticals + horizontals that stream toward you
       const gc = hot ? K.hot : K.grid, glow = simple ? 0 : 5 + 8 * st.pulse;
-      c.save(); c.shadowColor = gc; c.shadowBlur = glow; c.lineWidth = simple ? 1 : Math.max(1, W / 420) * (1 + 0.5 * st.pulse);
+      c.save(); c.lineWidth = simple ? 1 : Math.max(1, W / 420) * (1 + 0.5 * st.pulse);
       g = c.createLinearGradient(0, hz, 0, H); g.addColorStop(0, rgba(gc, 0.15)); g.addColorStop(0.35, rgba(gc, 0.85)); g.addColorStop(1, rgba(gc, 0.55));
       c.strokeStyle = g; c.beginPath();
       const nV = simple ? 5 : 10;
       for (let k = -nV; k <= nV; k++) { c.moveTo(W / 2 + k * W * 0.05, hz); c.lineTo(W / 2 + k * W * (simple ? 0.3 : 0.2), H); }
       const f = st.scroll - Math.floor(st.scroll);
       for (let j = 1; j < 16; j++) { const y = hz + (H - hz) * 0.55 / (j - f + 0.001 + 0.45); if (y > hz + 1 && y < H) { c.moveTo(0, y); c.lineTo(W, y); } }
+      if (glow) { const lw = c.lineWidth; for (const [m, a] of [[7, 0.09], [3.5, 0.16]]) { c.lineWidth = lw * m; c.globalAlpha = a; c.stroke(); } c.lineWidth = lw; c.globalAlpha = 1; }   // the glow: two wide, faint strokes (much faster than a blur)
       c.stroke(); c.restore();
       c.save(); c.shadowColor = hot ? K.hot : K.horizon; c.shadowBlur = simple ? 4 : 12;   // horizon line
       c.strokeStyle = hot ? K.hot : K.horizon; c.lineWidth = simple ? 1 : 1.6; c.beginPath(); c.moveTo(0, hz); c.lineTo(W, hz); c.stroke(); c.restore();
@@ -5285,6 +5303,7 @@ const Themes = (() => {
         const fl = flare ? Math.max(0, 1 - (now - flare) / (reduceMotion ? 1200 : 1800)) : 0;
         const fin = v.fin, steps = v.elapsed + (v.started ? Math.max(0, v.FINAL_MS - v.rem) : 0);   // the grid runs twice as fast in the final 10 s
         const st = { s, marks: v.switchShares(), urgent: fin, simple: false, flare: fl,
+          ...(reduceMotion ? {} : (() => { const e = (60000 - v.rem % 60000) / 1000, n = Math.ceil(v.rem / 60000); return { t: v.elapsed / 1000, starN: n, star: v.started && !v.finished && v.rem > 0 && v.rem + e * 1000 < v.total - 500 ? e / 1.5 : 0 }; })()),
           scroll: reduceMotion ? 0 : steps / 1000 * 0.85,
           pulse: 0,                                                          // no per-tick flashing: the hot color is the signal
           twinkle: reduceMotion ? null : v.elapsed / 650 };
@@ -5624,8 +5643,8 @@ const Themes = (() => {
      ========================================================= */
   function MarqueeRenderer() {
     const main = $('marquee'), mini = $('miniMarquee');
-    let col = null, key = '', miniKey = '', finishAt = 0;
-    const sprites = {};
+    let col = null, key = '', miniKey = '', finishAt = 0, hot = false;
+    const sprites = {}, wentOut = new Map(), HEAT = ['#ffc94d', '#ffb13a', '#ff962c', '#ff7a22', '#f45c1b', '#d84316', '#a93012', '#74220f'];
     function colors() {
       const cs = getComputedStyle(document.documentElement), t = n => cs.getPropertyValue(n).trim();
       return { on: t('--gs-on'), off: t('--gs-off'), marker: t('--gs-marker'), hot: t('--gs-hot'), trim: t('--gs-trim') };
@@ -5660,11 +5679,20 @@ const Themes = (() => {
       const place = (col, row, x0, y0) => {
         const i = idx++;
         const lit = !(col < gone || (col === cols - 1 && (row < endGone || row > rows - 1 - endGone)));
-        if (!lit) { c.fillStyle = K.off; c.beginPath(); c.arc(x0, y0, r * 0.85, 0, Math.PI * 2); c.fill(); return; }
+        if (lit) wentOut.delete(i); else if (!wentOut.has(i)) wentOut.set(i, st.now - (st.first ? 99 : 0));
+        if (!lit) {
+          c.fillStyle = K.off; c.beginPath(); c.arc(x0, y0, r * 0.85, 0, Math.PI * 2); c.fill();
+          if (st.simple) return;
+          c.fillStyle = 'rgba(255,255,255,.16)'; c.beginPath(); c.arc(x0 - r * 0.28, y0 - r * 0.3, r * 0.24, 0, Math.PI * 2); c.fill();   // cold glass still catches the light
+          const age = (st.now - wentOut.get(i)) / 2.6;                    // gold → orange → red → dark, like a real filament
+          if (age < 1 && age >= 0 && !reduceMotion) { const sp = bulb(HEAT[Math.min(7, age * 8 | 0)], r, dpr), s = sp.width / dpr; st.cooling = true; c.globalAlpha = Math.pow(1 - age, 0.8); c.drawImage(sp, x0 - s / 2, y0 - s / 2, s, s); c.globalAlpha = 1; }
+          return;
+        }
         let color = st.urgent ? K.hot : K.on, a = 1;
         if (markCols.has(col) && (row === 0 || row === rows - 1) && !st.party) color = K.marker;
         if (st.chase != null) a = (i + st.chase) % 3 === 0 ? 1 : 0.62;     // marquee chase
         if (st.flash != null) a *= st.flash;
+        if (col === gone && st.chase != null && x - gone > 0.72 && !st.party && Math.sin(st.now * 31) + Math.sin(st.now * 47) > 0.5) a *= 0.45;   // about to go: it flickers
         const sp = bulb(color, r, dpr), s = sp.width / dpr;
         c.globalAlpha = a; c.drawImage(sp, x0 - s / 2, y0 - s / 2, s, s); c.globalAlpha = 1;
       };
@@ -5672,6 +5700,15 @@ const Themes = (() => {
       for (let j = 1; j < rows; j++) place(cols - 1, j, W - m, m + j * dy);              // right, down
       for (let i = cols - 2; i >= 0; i--) place(i, rows - 1, m + i * dx, H - m);          // bottom, right → left
       for (let j = rows - 2; j >= 1; j--) place(0, j, m, m + j * dy);                     // left, up
+      if (st.ribbons != null) {                                          // the win: paper ribbons turn and fall behind the digits
+        c.save(); c.beginPath(); c.rect(m + r * 2, m + r * 2, W - 2 * m - r * 4, H - 2 * m - r * 4); c.clip();
+        for (let i = 0; i < 150; i++) {
+          const q = k => { const n = Math.sin(i * 91.7 + k * 47.3) * 43758.5453; return n - Math.floor(n); }, t = st.ribbons - q(1) * 2.8; if (t < 0) continue;
+          const y = -10 + t * H * (0.3 + 0.35 * q(2)), px = q(3) * W + Math.sin(t * (1.5 + q(4) * 2) + i) * 12, turn = Math.cos(t * (4 + 5 * q(5)) + i);
+          c.save(); c.translate(px, y); c.rotate(q(6) * 6 + t * (q(7) - 0.5) * 3); c.scale(1, turn); c.fillStyle = [K.on, K.trim, '#ffffff', K.hot][i % 4]; c.globalAlpha = 0.6 + 0.4 * Math.abs(turn); c.fillRect(-6 * z, -2.6 * z, 12 * z, 5.2 * z); c.restore();
+        }
+        c.restore();
+      }
     }
     function state(v, simple, now) {
       const fin = v.fin, st = { share: v.share, marks: simple ? [] : v.switchShares(), urgent: fin, simple, done: v.rem <= 0, finalStep: null, chase: null, flash: null, party: false };
@@ -5691,11 +5728,12 @@ const Themes = (() => {
         if (!col) col = colors();
         if (!v.finished) finishAt = 0;
         const now = performance.now(), st = state(v, false, now);
-        const k = [sz.W, sz.H, sz.dpr, st.share(0.05).toFixed(4), st.marks.join(','), st.urgent, st.finalStep, st.chase, st.flash == null ? '' : st.flash.toFixed(2), st.party, st.done].join('|');
+        st.now = v.elapsed / 1000; st.first = key === ''; if (v.finished && finishAt && !reduceMotion && now - finishAt < 6500) st.ribbons = (now - finishAt) / 1000;
+        const k = [sz.W, sz.H, sz.dpr, st.share(0.05).toFixed(4), st.marks.join(','), st.urgent, st.finalStep, st.chase, st.flash == null ? '' : st.flash.toFixed(2), st.party, st.done, st.ribbons, hot ? st.now.toFixed(2) : ''].join('|');
         if (k === key) return;
         key = k;
         const c = main.getContext('2d'); c.setTransform(sz.dpr, 0, 0, sz.dpr, 0, 0); c.clearRect(0, 0, sz.W, sz.H);
-        marquee(c, sz.W, sz.H, sz.dpr, st);
+        marquee(c, sz.W, sz.H, sz.dpr, st); hot = !!st.cooling;
       },
       drawMini(v) {
         const sz = fitCanvas(mini, v.win);
@@ -6700,7 +6738,7 @@ const Themes = (() => {
       paletteTokens: showTokens,
       music: { set: 'show', first: 'spotlight' }, tempo: 'follow', cues: 'show',   // studio-band songs that build near the end; bells + a brass "ta-da"
       banners: { oneMin: '1 minute to go!', turn: n => `Turn ${n}!` },
-      confetti: { shape: 'ribbon', colors: t => [t('--gs-trim'), '#ffffff', t('--gs-hot'), t('--gs-on'), t('--gs-trim')] },
+      confetti: { shape: 'none', colors: () => [] },                                 // no burst: the renderer drops ribbons behind the digits instead
       renderer: MarqueeRenderer() },
     { id: 'grow', label: 'Grow',
       colors: null, font: false,
