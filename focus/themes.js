@@ -977,6 +977,24 @@ const Themes = (() => {
       grain = c.createPattern(t, 'repeat'); if (grain.setTransform) grain.setTransform(new DOMMatrix().scale(1 / dpr)); grainDpr = dpr;
       return grain;
     }
+    let land = null, landKey = '';
+    const BLADES = Array.from({ length: 150 }, (_, i) => ({ x: rnd(i, 21), y: rnd(i, 22), h: 0.6 + rnd(i, 23) * 0.7 }));
+    const BLOOMS = Array.from({ length: 26 }, (_, i) => ({ x: (i + rnd(i, 24)) / 26, y: rnd(i, 25), k: 0.75 + rnd(i, 26) * 0.5, at: rnd(i, 27) * 0.55 }));
+    const TALL = Array.from({ length: 230 }, (_, i) => ({ x: rnd(i, 31), y: Math.pow(rnd(i, 32), 0.8), h: 0.65 + rnd(i, 33) * 0.6, k: rnd(i, 34), lean: rnd(i, 35) - 0.5 })).sort((a, b) => a.y - b.y);
+    /** autumn: tall grass gone gold and rust, with seed heads that nod in the breeze */
+    function autumnField(c, W, H, st, at, K) {
+      const tones = ['#8f5426', '#a9652a', '#c98a3c', '#dba850', '#efcf86', '#b0522b'];
+      c.lineCap = 'round';
+      for (const b of TALL) {
+        const x = b.x * W, y = at(x, 0.05 + b.y * 1.05), h = H * 0.105 * b.h * (0.6 + 0.65 * b.y), bend = (wind(st.drift * 0.8, b.x) * 0.2 + b.lean * 0.35) * h, tone = tones[Math.min(5, b.k * 6 | 0)];
+        c.strokeStyle = tone; c.lineWidth = Math.max(1, H * 0.0052 * (0.7 + 0.5 * b.y)); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + bend * 0.15, y - h * 0.6, x + bend, y - h); c.stroke();
+        if (b.k > 0.4) {                                                // a soft seed head that nods with the stem
+          const a = Math.atan2(-h * 0.4, bend * 0.85), L = h * 0.27; c.save(); c.translate(x + bend, y - h); c.rotate(a); c.fillStyle = Color.mix(tone, '#ffe9b8', 0.4); c.beginPath(); c.ellipse(-L * 0.2, 0, L * 0.62, Math.max(1.1, L * 0.16), 0, 0, 6.2832); c.fill(); c.restore();
+        }
+      }
+    }
+    /** a soft breeze that crosses the field from left to right */
+    const wind = (t, x) => Math.sin(t * 1.1 - x * 7) * 0.6 + Math.sin(t * 2.3 - x * 15) * 0.25;
     /** st: { s, marks, urgent, rays, drift, birds, scrim, simple, dpr } */
     function scene(c, W, H, st) {
       const K = pal, simple = st.simple;
@@ -987,7 +1005,7 @@ const Themes = (() => {
       const day = st.s * st.s * (3 - 2 * st.s);                         // dawn → day
       let g = c.createLinearGradient(0, 0, 0, hz);
       g.addColorStop(0, Color.mix(K.dawn[0], K.day[0], day)); g.addColorStop(1, Color.mix(K.dawn[1], K.day[1], day));
-      c.fillStyle = g; c.fillRect(0, 0, W, hz + 2);
+      c.fillStyle = g; c.fillRect(0, 0, W, H * 0.7);                     // down past the far hill's dips, so no gap shows at the sides
       if (!simple && day < 0.6) {                                        // the last dawn stars fade out
         c.fillStyle = '#ffffff';
         for (const p of STARS) { c.globalAlpha = 0.7 * (1 - day / 0.6); c.fillRect(p.x * W, p.y * hz, 1.6, 1.6); }
@@ -1025,14 +1043,22 @@ const Themes = (() => {
         c.restore();
       }
       // hills, back to front; each paper layer casts a shadow onto the one behind it, trees stand on their hill
-      const layers = simple ? [0, 2] : [0, 1, 2];
-      for (const k of layers) {
+      const layers = simple ? [0, 2] : [0, 1, 2], hills = c => { for (const k of layers) {
         const L = HILLS[k];
         c.save(); paperShadow(c, simple ? 3 : 8, simple ? -1 : -2);
         c.fillStyle = K.hills[k]; c.beginPath(); c.moveTo(0, H);
         for (let x = 0; x <= W + 8; x += 8) c.lineTo(x, hillY(L, x));
         c.lineTo(W, H); c.closePath(); c.fill(); c.restore();
         const trees = simple ? (k === 2 ? [{ x: 0.12, s: 1 }, { x: 0.88, s: 0.9 }] : []) : TREES[k];
+        if (!simple) {                                                    // tree shadows point away from the sun and shorten as it climbs
+          c.save(); c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W + 8; x += 8) c.lineTo(x, hillY(L, x)); c.lineTo(W, H); c.closePath(); c.clip();
+          for (const t of trees) {
+            const x = t.x * W, base = hillY(L, x) + 2, u = H * 0.075 * t.s * (0.55 + k * 0.35), dir = (x - sx) / (W * 0.5), len = u * (3.7 - 2.9 * day), tx = x + dir * len * 1.5, ty = base + len * (0.55 + 0.45 * (1 - Math.abs(dir)));
+            const dx = tx - x, dy = ty - base, dl = Math.hypot(dx, dy) || 1, wd = u * 0.09;   // a thin trunk, then the crown, laid down on the hill
+            c.fillStyle = rgba(Color.mix(K.trees[2], '#1b2a4a', 0.35), 0.2); c.save(); c.translate(x, base); c.rotate(Math.atan2(dy, dx)); c.beginPath(); c.rect(0, -wd, dl * 0.4, wd * 2); c.ellipse(dl * 0.62, 0, dl * 0.4, u * 0.56, 0, 0, 6.2832); c.fill(); c.restore();
+          }
+          c.restore();
+        }
         for (const t of trees) {
           const x = t.x * W, base = hillY(L, x) + 2, u = H * 0.075 * t.s * (0.55 + k * 0.35) * (simple ? 1.3 : 1);
           c.save(); paperShadow(c, 4, 1.5);
@@ -1052,12 +1078,39 @@ const Themes = (() => {
           c.restore();
         }
       }
-      if (!simple) {                                                     // flowers / leaves / snow bits in the front field
-        const fr = HILLS[2];
-        DOTS.forEach((d, i) => {
-          const x = d.x * W, top = hillY(fr, x) + 5, y = top + (H - top) * d.y * 0.92;
-          c.fillStyle = K.dots[i % K.dots.length]; c.beginPath(); c.arc(x, y, Math.max(1.6, W * 0.006), 0, Math.PI * 2); c.fill();
-        });
+      };
+      if (simple) hills(c);
+      else {                                                             // the land is redrawn only as the shadows move, so the rest can run smoothly
+        const lk = [W, H, st.dpr, K.hills[0], Math.round(st.s * 220)].join('|');
+        if (lk !== landKey) { landKey = lk; land = land || document.createElement('canvas'); land.width = Math.ceil(W * st.dpr); land.height = Math.ceil(H * st.dpr); const o = land.getContext('2d'); o.setTransform(st.dpr, 0, 0, st.dpr, 0, 0); hills(o); }
+        c.drawImage(land, 0, 0, W, H);
+        c.save(); c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W + 8; x += 8) c.lineTo(x, Math.min(...HILLS.map(L => hillY(L, x)))); c.lineTo(W, H); c.closePath(); c.clip();
+        for (const cl of CLOUDS) {                                         // each cloud pulls its shadow over the hills
+          const u = W * 0.045 * cl.k, span = W + u * 6, x = ((cl.x * span + st.drift * cl.sp * W) % span) - u * 3, y = H * (0.68 + 0.5 * cl.y);
+          c.save(); c.translate(x, y); c.scale(1, 0.3); const sg = c.createRadialGradient(0, 0, u * 0.6, 0, 0, u * 3.1); sg.addColorStop(0, rgba(K.trees[2], 0.25 * (0.35 + 0.65 * day))); sg.addColorStop(1, rgba(K.trees[2], 0));
+          c.fillStyle = sg; c.beginPath(); c.arc(0, 0, u * 3.1, 0, 6.2832); c.fill(); c.restore();
+        }
+        c.restore();
+      }
+      if (!simple) {                                                     // the front field: grass and flowers lean with the breeze; flowers open with the light
+        const fr = HILLS[2], at = (x, f) => { const top = hillY(fr, x) + 3; return top + (H - top) * f; };
+        if (K.snow) DOTS.forEach((d, i) => { const x = d.x * W, tw = 0.5 + 0.5 * Math.sin(st.drift * 1.7 + i * 2.1); c.globalAlpha = 0.5 + 0.5 * tw; c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x, at(x, d.y * 0.92), Math.max(1.2, W * 0.004) * (0.8 + 0.5 * tw), 0, 6.2832); c.fill(); c.globalAlpha = 1; });
+        else if (K === SUNRISE.autumn) autumnField(c, W, H, st, at, K);
+        else {
+          c.lineCap = 'round'; c.lineWidth = Math.max(1, H * 0.006);
+          for (const [tone, odd] of [[Color.mix(K.hills[2], K.trees[2], 0.75), 0], [Color.mix(K.hills[2], '#ffffff', 0.25), 1]]) {
+            c.strokeStyle = tone; c.beginPath();
+            BLADES.forEach((b, i) => { if (i % 2 !== odd) return; const x = b.x * W, y = at(x, b.y * 0.9), h = H * 0.036 * b.h * (0.7 + 0.6 * b.y), lean = wind(st.drift, b.x) * h * 0.55; c.moveTo(x, y); c.quadraticCurveTo(x, y - h * 0.6, x + lean, y - h); });
+            c.stroke();
+          }
+          BLOOMS.forEach((b, i) => {
+            const x = b.x * W, y = at(x, 0.12 + b.y * 0.8), r = H * 0.017 * b.k * (0.75 + 0.5 * b.y), h = r * 3.1, open = Math.max(0.5, Math.min(1, (st.s - b.at) * 4)), lean = wind(st.drift, b.x) * h * 0.35, hx = x + lean, hy = y - h;
+            c.strokeStyle = K.trees[2]; c.lineWidth = Math.max(1, r * 0.3); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x, y - h * 0.5, hx, hy); c.stroke();
+            c.fillStyle = K.dots[i % K.dots.length]; c.beginPath();
+            for (let p = 0; p < 5; p++) { const a = p * 1.2566 + b.x * 6 + lean * 0.04, d = r * 0.8 * open, rr = r * (0.42 + 0.3 * open); c.moveTo(hx + Math.cos(a) * d + rr, hy + Math.sin(a) * d); c.arc(hx + Math.cos(a) * d, hy + Math.sin(a) * d, rr, 0, 6.2832); }
+            c.fill(); c.fillStyle = i % K.dots.length === 2 ? '#e08a2e' : K.sun[1]; c.beginPath(); c.arc(hx, hy, r * 0.48, 0, 6.2832); c.fill();
+          });
+        }
         if (K.snow) {                                                    // winter: gentle snowfall
           c.fillStyle = '#ffffff';
           for (const f of FLAKES) {
@@ -1104,7 +1157,7 @@ const Themes = (() => {
       return (lastShare = s);
     }
     return {
-      invalidate() { pal = null; key = ''; miniKey = ''; },
+      invalidate() { pal = null; landKey = ''; key = ''; miniKey = ''; },
       onAdjust() { if (!reduceMotion) kick = true; },
       onFinish() { finishAt = performance.now(); },
       draw(v) {
