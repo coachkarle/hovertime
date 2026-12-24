@@ -77,7 +77,7 @@ const buffer = await ctx.startRendering();                           // measure 
 
 ## Recipe 3: write a new track
 
-A track is `{ id, name, bpm, tonic, trim, set?, tempoFollow?, create(ctx, out, R, L, startStep) }`. `create` returns `{ step(i, t), dispose(t), setTempo?(mult) }`.
+A track is `{ id, name, bpm, tonic, trim, set?, tempoFollow?, create(ctx, out, R, L, startStep) }`. `create` returns `{ step(i, t), dispose(t), setTempo?(mult, t) }`.
 
 - **`step(i, t)`** is called once per 16th note on an un-swung grid. `t` is the AudioContext time, scheduled ahead, so schedule notes at `t`; never use `currentTime` for timing. `bar = i >> 4`, `s = i % 16`. The songbook engine also supports 12 steps per bar (Quest).
 - **`R`** is a seeded RNG. Use it, not `Math.random`, for musical choices, so a song is repeatable from its seed.
@@ -95,7 +95,7 @@ Each song was audited for being "sleepy and repetitive" and fixed with small, ch
 
 1. **Sections every 8 bars.** An 8-bar intro, then layers come and go: melody on or off, a shaker or light 16th hats in some sections, a breakdown now and then.
 2. **Call and answer melodies.** On even bars, a 4–5 note phrase from `H.phrase` over `H.fit(scale, chord)`. On odd bars, a 2–3 note answer that lands on a chord tone.
-3. **Returning tunes get a twist.** Count how often each section has played. On a repeat, sometimes lift the second half an octave, end a long note on a neighboring chord tone, or change the chip pulse width.
+3. **Returning tunes get a twist.** Count how often each section has played. On a repeat, sometimes lift the second half an octave, end a long note on a neighboring chord tone, or change the chip pulse width. Upbeat has written tunes and a planned form (search `const FORM`): copy that pattern for the other calm songs, whose riffs are still improvised.
 4. **Transitions.**
    - A snare fill rising across the last 4 sixteenths of a section.
    - A soft crash when a new section starts.
@@ -163,7 +163,14 @@ Each song was audited for being "sleepy and repetitive" and fixed with small, ch
 
 ## Testing
 
-These scripts were run during development but are **not in the repo**. Ask if you want them added.
+**Music audit, in `tests/`.** Run both after changing any track or the player:
+
+- `node tests/music-arrangement.js` (no installs): 200 ten-minute plays of every track. Fails if drums stop or return off a phrase line, a crash or riser lands in the wrong place, or the kick drifts. Takes a few minutes; add `index.html 20` for a quick pass.
+- `node tests/music-live.js freeze | load | controls` (needs Playwright): plays the real page while freezing it for 0.7 s at a time, checks that sounds don't pile up over 10 minutes, and checks pause, resume, switching and the speed-up.
+
+**Counting down a rest** (`breakdown`, `noBeat`, `dropHats`): decrement at the start of `onBar`, before setting it. Decrementing at the end made drums return a bar early, because `step()` reads the counter after `onBar`.
+
+These other scripts were run during development but are **not in the repo**. Ask if you want them added.
 
 - **Playwright, headless Chromium**, for click-throughs of every feature in all 10 vibes, plus contact-sheet screenshots of each vibe.
 - **A real Float window works headless.** `ctx.waitForEvent('page')` after clicking Float returns the Document Picture-in-Picture window, and you can drive it like any page. Its default size is the page size, so small-window layouts still need a manual check.
