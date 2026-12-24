@@ -206,7 +206,7 @@ body.pip #controls .btn { padding: 8px; font-size: 13px; }
     if (!ctx || ctx.state !== 'running') return;
     const want = s.track && s.mode === 'block' && s.running && remaining() > 0 ? s.track : null;
     if (player.current !== want) { if (want) player.start(want); else player.stop(1.5); }
-    player.tick(document.hidden ? 2.5 : 0.5);
+    player.tick(document.hidden ? 2.5 : 1.2);
   }
   function chime(p) {
     if (!ctx || ctx.state !== 'running') return;

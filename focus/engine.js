@@ -666,6 +666,7 @@ const Tracks = (() => {
       const KEYS_LEVEL = 0.034, TOUCH_LEVEL = 0.06;
 
       function onBar(bar, t) {
+        if (noBeat > 0) noBeat--; if (noHats > 0) noHats--;   // count down first, so a rest set below lasts its full length in step() too
         const cycleBar = bar % 8;
         if (bar % 16 === 0 && bar > 0 && H.chance(0.5)) bank = H.pick([A, B, C].filter(b => b !== bank));
         if (bar % 16 === 0 && bar > 0) {                  // density shifts: one layer at a time
@@ -708,7 +709,6 @@ const Tracks = (() => {
               L.rhodes(lead, m, t + p * s16 + sw(p) + hum(6), (k === 2 ? 6 : 2) * s16, H.rr(0.42, 0.55), { level: 0.075, bark: 0.35, tine: 0.32, decay: 1.3, release: 0.25 }));
           }
         }
-        if (noBeat > 0) noBeat--; if (noHats > 0) noHats--;
       }
 
       return {
@@ -787,6 +787,7 @@ const Tracks = (() => {
         return c;
       }
       function onBar(bar, t) {
+        if (dropHats > 0) dropHats--; if (dropKick > 0) dropKick--;   // count down first, so a rest set below lasts its full length in step() too
         if (bar % 8 === 0 && bar > 0) useB = H.chance(0.45);
         cur = chordFor(bar); next = chordFor(bar + 1);
         kickLate = H.rr(0.015, 0.03);
@@ -819,7 +820,6 @@ const Tracks = (() => {
             [[2, call[call.length - 1] ?? land], [4, land]].forEach(([p, m]) => L.mallet(lead, 'vibe', m, t + p * s16 + swingAt(0.58, p) + hum(5), H.rr(0.48, 0.6), { level: 0.1 }));
           }
         }
-        if (dropHats > 0) dropHats--; if (dropKick > 0) dropKick--;
       }
 
       const HATS = [1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0];
@@ -1003,6 +1003,7 @@ const Tracks = (() => {
       }
 
       function onBar(bar, t) {
+        if (breakdown > 0) breakdown--; if (noStabs > 0) noStabs--;   // count down first, so a rest set below lasts its full length in step() too
         if (bar % 8 === 0) {                              // sections: a hook in most, a shaker in some
           hook = bar >= 8 && H.chance(hook ? 0.6 : 0.8) ? { pos: H.pick([[0, 2, 6, 8, 10], [2, 4, 6, 10], [0, 3, 6, 10, 12], [2, 6, 7, 10]]), notes: null } : null;
           shaker = bar >= 8 && H.chance(0.45);
@@ -1062,7 +1063,6 @@ const Tracks = (() => {
           });
           leadRest = 3 + Math.floor(R() * 3);
         }
-        if (breakdown > 0) breakdown--; if (noStabs > 0) noStabs--;
       }
 
       return {
@@ -1218,7 +1218,7 @@ const Tracks = (() => {
 
       const KICK = 0.26, SNARE = 0.1, HAT = 0.045, LEAD = 0.036, ARP = 0.028, BASS = 0.12;
       return {
-        setTempo(mult) { s16 = BASE16 / mult; echo.delayTime.setValueAtTime(3 * s16, ctx.currentTime); },
+        setTempo(mult, t) { s16 = BASE16 / mult; echo.delayTime.setValueAtTime(3 * s16, t); },
         step(i, t) {
           const bar = Math.floor(i / 16), s = i % 16;
           if (s === 0) onBar(bar, t);
@@ -1609,7 +1609,7 @@ const Tracks = (() => {
           });
         }
         return {
-          setTempo(mult) { s16 = BASE16 / mult; echo.delayTime.setValueAtTime(3 * s16, ctx.currentTime); },
+          setTempo(mult, t) { s16 = BASE16 / mult; echo.delayTime.setValueAtTime(3 * s16, t); },
           step(i, t) {
             const bar = Math.floor(i / 16), s = i % 16;
             if (s === 0) onBar(bar, t);
@@ -1879,7 +1879,7 @@ const Tracks = (() => {
           }
         }
         return {
-          setTempo(mult) { s16 = BASE16 / mult; echo.delayTime.setValueAtTime(3 * s16, ctx.currentTime); },
+          setTempo(mult, t) { s16 = BASE16 / mult; echo.delayTime.setValueAtTime(3 * s16, t); },
           step(i, t) {
             const bar = Math.floor(i / 16), s = i % 16;
             if (s === 0) onBar(bar, t);
@@ -2346,6 +2346,7 @@ const AudioEngine = (() => {
     return {
       get current() { return cur ? cur.id : null; },
       get stepIndex() { return cur ? cur.step : 0; },
+      get stepsPerBar() { return cur ? cur.def.stepsPerBar || 16 : 16; },
       start(id, startStep = 0, when = ctx.currentTime + 0.06, xfade = null) {   // xfade: {out, in} seconds for a slower crossfade
         if (cur) retire(cur, xfade ? xfade.out : undefined);
         cur = id ? spawn(id, when, startStep, xfade ? xfade.in : undefined) : null;
@@ -2362,7 +2363,7 @@ const AudioEngine = (() => {
         while (cur.next < now + horizon) {
           if (tempoAt && cur.def.tempoFollow && cur.step % (cur.def.stepsPerBar || 16) === 0) {   // tempo changes land on the bar line
             const m = tempoAt(cur.next);
-            if (m !== cur.mult) { cur.mult = m; cur.s16 = cur.base16 / m; cur.inst.setTempo(m); }
+            if (m !== cur.mult) { cur.mult = m; cur.s16 = cur.base16 / m; cur.inst.setTempo(m, cur.next); }
           }
           cur.inst.step(cur.step, cur.next);
           cur.step++; cur.next += cur.s16;
@@ -2475,7 +2476,7 @@ const AudioEngine = (() => {
         if (state.finished) g.setTargetAtTime(0, ctx.currentTime, 0.35);
         else g.setTargetAtTime(0, ctx.currentTime, 0.12);
         if (player.current) {
-          resumeStep = state.finished ? 0 : Math.ceil(player.stepIndex / 16) * 16;
+          resumeStep = state.finished ? 0 : Math.ceil(player.stepIndex / player.stepsPerBar) * player.stepsPerBar;
           player.stop(state.finished ? 1.2 : 0.4);
         }
         if (state.reset) resumeStep = 0;
@@ -2492,7 +2493,7 @@ const AudioEngine = (() => {
     /** Lookahead tick (driven by a worker so hidden tabs keep scheduling). */
     tick(hidden, perfEnd) {
       if (!ctx || ctx.state !== 'running') return;
-      player.tick(hidden ? 2.5 : 0.35);
+      player.tick(hidden ? 2.5 : 1.2);          // 1.2 s ahead: a page freeze shorter than that can't make a beat late
       // clock-drift guard: keep cues aligned to the page clock (only while nothing is imminent)
       if (perfEnd != null && cueEnd != null) {
         const want = ctxTimeFor(perfEnd), rem = cueEnd - ctx.currentTime;
